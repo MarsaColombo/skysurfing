@@ -21,7 +21,7 @@ Il faut un Mac Apple Silicon sous macOS 14 ou plus. Dans le Terminal :
 curl -fsSL https://raw.githubusercontent.com/MarsaColombo/skysurfing/main/scripts/install-app.sh | bash
 ```
 
-La commande construit l'app en quelques minutes et la place dans `/Applications`. S'il manque les outils d'Apple, elle ouvre leur installation et te dit de la relancer. Rien d'autre à installer. La même commande sert à mettre à jour.
+La commande construit l'app en quelques minutes, la place dans `/Applications` et l'ouvre. L'accueil règle ensuite les autorisations, ta voix, le micro et le modèle : il essaie chaque chose pour de vrai et propose la réparation quand ça coince. S'il manque les outils d'Apple, elle ouvre leur installation et te dit de la relancer. Rien d'autre à installer. La même commande sert à mettre à jour.
 
 À la première ouverture, un accueil règle les autorisations, la voix, le micro et le modèle.
 

@@ -197,6 +197,7 @@ final class DesktopWindow: NSObject, WKScriptMessageHandler, WKNavigationDelegat
         switch action {
         case "runCommand": runCommand(payload)
         case "openPermissions": openPermissions(payload)
+        case "repairAccessibility": repairAccessibility()
         case "saveSettings": saveSettings(object, payload: payload)
         case "downloadWhisper": downloadWhisper()
         case "openLogs": openLogs()
@@ -254,6 +255,19 @@ final class DesktopWindow: NSObject, WKScriptMessageHandler, WKNavigationDelegat
         }
     }
 
+    // An update signed without a certificate is another app to macOS: its switch stays on in System Settings and does nothing.
+    // Forgetting the old answer and asking again is the only way out.
+    private func repairAccessibility() {
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let reset = Process()
+            reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil"); reset.arguments = ["reset", "Accessibility", id]
+            reset.standardOutput = FileHandle.nullDevice; reset.standardError = FileHandle.nullDevice
+            try? reset.run(); reset.waitUntilExit()
+            DispatchQueue.main.async { self.openPermissions(["kind": "accessibility"]) }
+        }
+    }
+
     func askWhatIsLeft() {
         early.askWhatIsLeft { self.show(section: "Settings"); self.receive("navigate", data: ["section": "Settings", "page": "permissions"]) }
     }
@@ -264,7 +278,7 @@ final class DesktopWindow: NSObject, WKScriptMessageHandler, WKNavigationDelegat
             "speech": "com.apple.preference.security?Privacy_SpeechRecognition", "screen": "com.apple.preference.security?Privacy_ScreenCapture",
             "apps": "com.apple.preference.security?Privacy_Automation", "files": "com.apple.preference.security?Privacy_FilesAndFolders", "bluetooth": "com.apple.preference.security?Privacy_Bluetooth",
             "sound": "com.apple.Sound-Settings.extension?input", "voices": "com.apple.Accessibility-Settings.extension?SpokenContent",
-            "storage": "com.apple.settings.Storage",
+            "storage": "com.apple.settings.Storage", "dictation": "com.apple.Keyboard-Settings.extension",
         ]
         guard let pane = panes[kind], let url = URL(string: "x-apple.systempreferences:\(pane)") else { return }
         NSWorkspace.shared.open(url)

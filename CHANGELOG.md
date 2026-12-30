@@ -14,4 +14,5 @@ First public version (0.3.0).
 - 100 direct Mac actions, undo and redo, workspaces, recipes and learned phrases.
 - French transcription and voice recognition on the Mac.
 - Window, island, menu bar icon and first-run welcome.
+- A welcome that tests what it sets up, and repairs it: permissions, microphone, Claude account, Ollama.
 - MCP connections for the Claude and ChatGPT apps.

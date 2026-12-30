@@ -31,7 +31,7 @@ Who thinks when an order needs more than a simple move.
 | Setting | What it changes | Default | Internal name |
 | --- | --- | --- | --- |
 | How it thinks | Simple orders never need a model. | empty | `SKY_INTELLIGENCE_MODE` |
-| Cloud provider | It takes an API key from them; a subscription isn't enough. | None | `SKY_CLOUD_PROVIDER` |
+| Cloud provider | Claude signs in without a key, from your browser. The others take an API key. | None | `SKY_CLOUD_PROVIDER` |
 | Models on this Mac | The app that runs models at home. | Ollama | `SKY_LOCAL_PROVIDER` |
 | If the local model can't do it | May it switch to the paid model? | Ask me | `SKY_CLOUD_FALLBACK` |
 | Quick model (cloud) (advanced) | For short orders. Empty: the recommended one. | empty | `SKY_CLOUD_FAST_MODEL` |

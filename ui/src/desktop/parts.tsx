@@ -3,7 +3,7 @@ import type { App } from "./app"
 import { api, listen } from "./bridge"
 import { Icon, type IconName } from "./icons"
 import { t, tx } from "./i18n"
-import type { Issue } from "./issues"
+import { brainIssue, type Issue } from "./issues"
 import { PTT_KEYS, problem, SETTINGS, type Setting } from "./schema"
 import type { PermissionKind } from "./types"
 
@@ -16,7 +16,7 @@ export const pttName = (app: App) => { const k = PTT_KEYS[app.get("SKY_PTT_KEYCO
 export const Search = ({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) => <label className="search"><Icon name="search" size={16} /><input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label} /></label>
 
 export function Notice({ issue, app }: { issue: Issue; app: App }) {
-  return <div className={`notice ${issue.bad ? "bad" : "warn"}`} role={issue.bad ? "alert" : "status"}>
+  return <div className={`notice ${issue.bad ? "bad" : "warn"} ${issue.fixes.length > 2 ? "many" : ""}`} role={issue.bad ? "alert" : "status"}>
     <Icon name="alert" size={18} />
     <div><strong>{issue.title}</strong><p>{issue.help}</p></div>
     <div className="row">{issue.fixes.map((f) => <Button key={f.label} onClick={() => app.fix(f)}>{f.label}</Button>)}</div>
@@ -113,7 +113,7 @@ export function KeyField({ provider, app }: { provider: string; app: App }) {
   const id = useId()
   useEffect(() => { setKey(""); setError("") }, [provider])
   if (!p || p.local) return null
-  if (p.signedIn) return <div className="setting"><div className="setting-text"><span className="label">{t("Ton compte Claude", "Your Claude account")}</span><p>{t("Connecté depuis ton navigateur, sans clé. L'usage est payé par ton compte Claude Console.", "Signed in from your browser, without a key. Usage is paid by your Claude Console account.")}</p></div>
+  if (p.signedIn) return <div className="setting"><div className="setting-text"><span className="label">{t("Ton compte Claude", "Your Claude account")}</span><p>{t("Connecté depuis ton navigateur, sans clé.", "Signed in from your browser, without a key.")}</p></div>
     <span className="row"><State ok>{t("Connecté", "Connected")}</State><Confirm label={t("Se déconnecter", "Sign out")} sure={t("Se déconnecter de Claude", "Sign out of Claude")} onConfirm={() => void app.signOut()} /></span></div>
   if (p.key) return <div className="setting"><div className="setting-text"><span className="label">{t(`Clé ${p.label}`, `${p.label} key`)}</span><p>{t("Dans le Trousseau de ce Mac. Elle n'est jamais affichée.", "In this Mac's Keychain. It is never shown.")}</p></div>
     <span className="row"><State ok>{t("Enregistrée", "Saved")}</State><Confirm label={t("Supprimer", "Remove")} sure={t("Supprimer la clé", "Remove the key")} onConfirm={() => void app.removeKey(p.id)} /></span></div>
@@ -146,7 +146,7 @@ function SignIn({ app }: { app: App }) {
     if (mine === last.current) { setWaiting(false); setError(wrong ?? "") }
   }
   return <div className="setting wide"><div className="setting-text"><span className="label">{t("Ton compte Claude", "Your Claude account")}</span>
-    <p>{t("Ton navigateur s'ouvre, tu acceptes, et c'est prêt. L'usage est payé par ton compte Claude Console, pas par un abonnement claude.ai.", "Your browser opens, you approve, and it's ready. Usage is paid by your Claude Console account, not by a claude.ai subscription.")}</p></div>
+    <p>{t("Ton navigateur s'ouvre, tu acceptes, et c'est prêt. L'usage se paie avec les crédits de ton compte Claude Console ; les abonnements Max, Ultra et Team en incluent chaque mois.", "Your browser opens, you approve, and it's ready. Usage is paid with your Claude Console account's credits; Max, Ultra and Team plans include some every month.")}</p></div>
     <div className="row"><Button kind={waiting ? "plain" : "main"} icon="external" onClick={() => void go()}>{waiting ? t("Rouvrir le navigateur", "Open the browser again") : t("Se connecter avec Claude", "Sign in with Claude")}</Button>
       {waiting && <span className="soft" role="status">{t("J'attends ton accord dans le navigateur…", "Waiting for your approval in the browser…")}</span>}</div>
     {error && <p className="field-error" role="alert">{error}</p>}
@@ -154,6 +154,15 @@ function SignIn({ app }: { app: App }) {
 }
 
 export const State = ({ ok, children }: { ok: boolean; children: ReactNode }) => <span className={`state ${ok ? "ok" : ""}`}>{ok && <Icon name="check" size={14} />}{children}</span>
+
+// Whether the account behind the brain can really answer: a sign-in or a key can be good and the account empty.
+export function BrainCheck({ app }: { app: App }) {
+  const id = app.get("SKY_CLOUD_PROVIDER"), p = app.backstage?.providers.find((x) => x.id === id), wrong = brainIssue(app.brain, id, p?.label ?? "")
+  if (!p?.key) return null
+  if (wrong) return <Notice issue={wrong} app={app} />
+  return <div className="setting"><div className="setting-text"><span className="label">{t("Essai réel", "Real test")}</span><p>{t("Un mot demandé au modèle, pour moins d'un centième de centime.", "One word asked of the model, for less than a hundredth of a cent.")}</p></div>
+    {app.brain === "ok" ? <State ok>{t(`${p.label} répond`, `${p.label} answers`)}</State> : app.brain === "asking" ? <span className="soft" role="status">{t("Je lui demande…", "Asking…")}</span> : <Button onClick={() => void app.tryBrain()}>{t("Vérifier", "Check")}</Button>}</div>
+}
 
 // ---------- macOS permissions ----------
 export const PERMISSIONS: { kind: PermissionKind; label: () => string; why: () => string; how: () => string; optional?: boolean }[] = [
@@ -165,10 +174,12 @@ export const PERMISSIONS: { kind: PermissionKind; label: () => string; why: () =
   { kind: "bluetooth", optional: true, label: () => t("Bluetooth", "Bluetooth"), why: () => t("Facultatif. Pour allumer ou couper le Bluetooth quand tu le demandes.", "Optional. To turn Bluetooth on or off when you ask."), how: () => t("macOS te pose la question : réponds « Autoriser ».", "macOS asks you: answer “Allow”.") },
   { kind: "screen", optional: true, label: () => t("Enregistrement de l'écran", "Screen recording"), why: () => t("Facultatif. Pour les fenêtres qui ne se lisent pas en texte, comme un jeu ou un dessin.", "Optional. For windows that can't be read as text, such as a game or a drawing."), how: () => t("Active SkySurfing dans la liste. macOS demandera de rouvrir l'app.", "Turn SkySurfing on in the list. macOS will ask to reopen the app.") },
 ]
+// The switch is on and nothing changes: it belongs to an earlier version of the app.
+export const Repair = ({ app }: { app: App }) => <Button kind="quiet" onClick={app.repair} title={t("Après une mise à jour, l'ancien interrupteur peut rester activé sans effet. SkySurfing l'efface et macOS te repose la question.", "After an update, the old switch can stay on and do nothing. SkySurfing clears it and macOS asks you again.")}>{t("Déjà activé ?", "Already on?")}</Button>
 export function PermissionRow({ kind, app }: { kind: PermissionKind; app: App }) {
   const p = PERMISSIONS.find((x) => x.kind === kind)!, state = app.permissions?.[kind]
   return <div className="setting"><div className="setting-text"><span className="label">{p.label()}</span><p>{p.why()}</p>{state === "denied" && <p className="field-error">{t("Refusée. Active SkySurfing dans les réglages de macOS.", "Refused. Turn SkySurfing on in macOS settings.")}</p>}{kind === "apps" && state !== "granted" && !!app.permissions?.appsLeft && <p>{t("Il manque :", "Missing:")} {app.permissions.appsLeft}.</p>}</div>
-    {state === "granted" ? <State ok>{t("Autorisé", "Allowed")}</State> : <Button onClick={() => app.permission(kind)}>{state === "denied" ? t("Ouvrir les réglages", "Open settings") : t("Autoriser", "Allow")}</Button>}</div>
+    {state === "granted" ? <State ok>{t("Autorisé", "Allowed")}</State> : <span className="row">{kind === "accessibility" && <Repair app={app} />}<Button onClick={() => app.permission(kind)}>{state === "denied" ? t("Ouvrir les réglages", "Open settings") : t("Autoriser", "Allow")}</Button></span>}</div>
 }
 
 // ---------- the voice that answers ----------
@@ -178,15 +189,16 @@ export function AnswerVoice({ app }: { app: App }) {
 }
 
 // ---------- microphone test ----------
-function MicProblem({ app, why }: { app: App; why: "disk" | "engine" | "start" | "silent" }) {
+function MicProblem({ app, why }: { app: App; why: "disk" | "dictation" | "engine" | "start" | "silent" }) {
   const [title, help] = {
     disk: [t("Ton disque est plein", "Your disk is full"), t("Sans place libre, la reconnaissance vocale d'Apple s'arrête. Libère au moins 2 Go, puis recommence.", "Without free space, Apple's speech recognition stops. Free up at least 2 GB, then try again.")],
+    dictation: [t("La Dictée de macOS est coupée", "macOS Dictation is off"), t("Dans cette langue, macOS en a besoin pour comprendre ta voix. Active Dictée dans les réglages Clavier, puis recommence.", "In this language, macOS needs it to understand your voice. Turn on Dictation in Keyboard settings, then try again.")],
     engine: [t("Le son arrive, mais pas les mots", "Sound comes in, but no words"), t("La reconnaissance vocale d'Apple ne répond pas. Attends quelques secondes ; si ça dure, redémarre ton Mac.", "Apple's speech recognition isn't answering. Wait a few seconds; if it lasts, restart your Mac.")],
     start: [t("Le micro n'a pas démarré", "The microphone didn't start"), t("Choisis un autre micro dans les réglages Son, puis recommence.", "Pick another microphone in Sound settings, then try again.")],
     silent: [t("Aucun son n'arrive", "No sound is coming in"), t("Choisis un autre micro dans les réglages Son, puis recommence.", "Pick another microphone in Sound settings, then try again.")],
   }[why]
-  const target = why === "disk" ? "storage" : "sound"
-  return <div className="notice warn" role="status"><Icon name="alert" size={18} /><div><strong>{title}</strong><p>{help}</p></div>{why !== "engine" && <Button onClick={() => app.permission(target)}>{why === "disk" ? t("Voir le stockage", "See storage") : t("Réglages Son", "Sound settings")}</Button>}</div>
+  const target = why === "disk" ? "storage" : why === "dictation" ? "dictation" : "sound"
+  return <div className="notice warn" role="status"><Icon name="alert" size={18} /><div><strong>{title}</strong><p>{help}</p></div>{why !== "engine" && <Button onClick={() => app.permission(target)}>{why === "disk" ? t("Voir le stockage", "See storage") : why === "dictation" ? t("Réglages Clavier", "Keyboard settings") : t("Réglages Son", "Sound settings")}</Button>}</div>
 }
 export function MicTest({ app }: { app: App }) {
   const { mic, permissions: p } = app
@@ -216,7 +228,7 @@ export function MicTest({ app }: { app: App }) {
     <span className="meter" aria-hidden="true"><span ref={bar} style={mic.on ? undefined : { transform: "scaleX(0)" }} /></span>
     <p className="heard" aria-live="polite">{mic.heard ? `« ${mic.heard} »` : mic.on ? t("Dis une phrase, par exemple « Bonjour SkySurfing ».", "Say a sentence, such as “Hello SkySurfing”.") : t("Tes mots s'afficheront ici. Rien n'est exécuté pendant le test.", "Your words will show here. Nothing is carried out during the test.")}</p>
     {!mic.on && mic.heard && <p><State ok>{t("Il t'entend.", "It hears you.")}</State></p>}
-    {(silent || deaf || mic.error) && <MicProblem app={app} why={mic.error === "disk" ? "disk" : mic.error === "engine" || (deaf && !mic.error) ? "engine" : mic.error ? "start" : "silent"} />}
+    {(silent || deaf || mic.error) && <MicProblem app={app} why={mic.error === "disk" || mic.error === "dictation" ? mic.error : mic.error === "engine" || (deaf && !mic.error) ? "engine" : mic.error ? "start" : "silent"} />}
   </div>
 }
 

@@ -7,7 +7,7 @@
 
 ## The Claude sign-in
 
-"Sign in with Claude" runs Anthropic's own command line tool (`ant`), shipped in the app. The sign-in is kept in `~/Library/Application Support/SkySurfing/claude`, a folder of its own that SkySurfing's commands can't open, and goes only to Anthropic. "Sign out" erases it. Anthropic means this sign-in for your own machine.
+"Sign in with Claude" runs Anthropic's own command line tool (`ant`), shipped in the app. The sign-in is kept in `~/Library/Application Support/SkySurfing/claude`, a folder of its own that SkySurfing's commands can't open, and goes only to Anthropic. "Sign out" erases it. Once connected, the welcome asks the model for one word ("Say ok") to know whether the account can answer; nothing about you or your Mac goes with it. Anthropic means this sign-in for your own machine.
 
 ## Your voice
 

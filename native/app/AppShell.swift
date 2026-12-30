@@ -206,7 +206,8 @@ final class AppShell: NSObject, NSApplicationDelegate {
         process.executableURL = resources.appendingPathComponent("node/bin/node")
         process.currentDirectoryURL = resources.appendingPathComponent("orchestrator")
         process.arguments = [resources.appendingPathComponent("orchestrator/src/desktop-api.ts").path]
-        var environment = controlledEnvironment(withKey: false)
+        let op = request["op"] as? String ?? ""
+        var environment = controlledEnvironment(withKey: op == "tryBrain") // the only question that uses the key
         environment["SKY_KEYCHAIN"] = "off" // loading the settings must not read a key; desktop-api.ts turns it back on when asked to
         process.environment = environment
         process.standardInput = stdin; process.standardOutput = stdout; process.standardError = FileHandle.nullDevice
@@ -214,7 +215,7 @@ final class AppShell: NSObject, NSApplicationDelegate {
             do {
                 try process.run()
                 let limit = DispatchWorkItem { if process.isRunning { process.terminate() } }
-                DispatchQueue.global().asyncAfter(deadline: .now() + (request["op"] as? String == "signIn" ? 330 : 45), execute: limit) // the user is in the browser
+                DispatchQueue.global().asyncAfter(deadline: .now() + (op == "signIn" ? 330 : op == "pullModel" ? 3600 : 45), execute: limit) // the user is in the browser, or a model is being downloaded
                 try? stdin.fileHandleForWriting.write(contentsOf: input)
                 try? stdin.fileHandleForWriting.close()
                 let data = stdout.fileHandleForReading.readDataToEndOfFile()

@@ -13,6 +13,7 @@ const LINES: [RegExp, string][] = [
   [/^Heard sound .* but no words\..*$/, "J'entends du son, mais pas de mots. Parle un peu plus longtemps ?"],
   [/^Speech recognition failed: .*$/, "La reconnaissance vocale a échoué"],
   [/^The disk is full: Apple's speech.*$/, "Disque plein : la reconnaissance vocale ne peut pas marcher. Libère de la place."],
+  [/^macOS Dictation is off\..*$/, "La Dictée de macOS est coupée. Active-la dans Réglages, Clavier."],
   [/^Apple's speech recognition isn't answering\..*$/, "La reconnaissance vocale d'Apple ne répond pas. Redémarre le Mac si ça dure."],
   [/^No microphone\. Connect your headset$/, "Aucun micro : branche ton casque"], [/^(.+) disconnected$/, "$1 déconnecté"],
   [/^That needs an AI model\. .*$/, "Il faut un modèle d'IA pour ça. Choisis-en un dans Réglages, Cerveau."],

@@ -30,14 +30,14 @@ You need an Apple Silicon Mac on macOS 14 or later. In Terminal:
 curl -fsSL https://raw.githubusercontent.com/MarsaColombo/skysurfing/main/scripts/install-app.sh | bash
 ```
 
-It builds the app in a few minutes and puts it in `/Applications`. If Apple's command line tools are missing, it opens their installer and tells you to run it again. Nothing else to install: the script fetches its own Node.js, checks it, and removes it at the end. Run the same command to update. From a copy of the project, run `bash scripts/install-app.sh`.
+It builds the app in a few minutes, puts it in `/Applications` and opens it. If Apple's command line tools are missing, it opens their installer and tells you to run it again. Nothing else to install: the script fetches its own Node.js, checks it, and removes it at the end. Run the same command to update. From a copy of the project, run `bash scripts/install-app.sh`.
 
-The first time you open it, a short welcome sets up permissions, your voice, the microphone and the model.
+A short welcome then sets up permissions, your voice, the microphone and the model. It tries each one for real, and offers the fix when something is wrong: a refused permission, a silent microphone, a Claude account with no credit.
 
 <details>
 <summary>Keep macOS permissions between updates</summary>
 
-Without an Apple certificate the app is signed for your Mac only, and macOS may ask for permissions again after an update. If you have a certificate, name it once:
+Without an Apple certificate the app is signed for your Mac only, so macOS asks for permissions again after an update. If you have a certificate, name it once:
 
 ```sh
 git config --global skysurfing.sign "<identifier>"   # list them: security find-identity -v -p codesigning

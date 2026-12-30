@@ -242,7 +242,7 @@ final class Listener {
     private var health = SpeechHealth()
     private func recogniserFailed(_ code: Int, _ req: SFSpeechAudioBufferRecognitionRequest) {
         let next = health.failed(code: code)
-        if next.tell { emit(["event": "speech_failed", "reason": SpeechHealth.reason(freeBytes: SpeechHealth.freeBytes()), "code": code]) }
+        if next.tell { emit(["event": "speech_failed", "reason": SpeechHealth.reason(freeBytes: SpeechHealth.freeBytes(), code: code), "code": code]) }
         guard next.wait > 0, lastText.isEmpty, mode != "ptt" || pttActive else { onResult(lastText, isFinal: true, req: req); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + next.wait) { [weak self] in
             guard let self, self.request === req, self.mode != "ptt" || self.pttActive else { return }

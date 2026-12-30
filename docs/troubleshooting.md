@@ -4,10 +4,23 @@
 
 It shows the end of its log; the whole of it is in `~/Library/Logs/SkySurfing/install.log`. Your current app is left as it was. Run the command again once the cause is gone: it needs the network, a few gigabytes free, and SkySurfing closed.
 
+## The Accessibility switch is on, and nothing moves
+
+Without an Apple certificate, each version of the app is a new one to macOS: the old switch stays on and does nothing. The installer clears it for you. If it happens anyway, press **Already on?** next to Accessibility, in the welcome or in Settings, macOS permissions: SkySurfing clears the old answer and macOS asks again. To keep permissions between updates, see [the README](../README.md#install).
+
+## Claude is connected but doesn't answer
+
+Settings, Brain, **Check** asks the model for one word and says what is wrong.
+
+- *No credit*: a Claude Max, Ultra or Team plan includes API credits every month. Claim them on claude.ai, Settings, Billing, and link them to the Console organization you sign in to. Otherwise, add credit in the Console.
+- *Refused*: sign out, then sign in again, or replace the key.
+- *No answer*: check your Internet connection.
+
 ## It doesn't hear my language
 
 - Settings, Voice, Your language: pick the one you speak.
 - With no on-device model for that language, Apple writes your voice down on its servers. Without Claude or another online model, SkySurfing keeps everything on the Mac and can't listen. Add the language in System Settings, Keyboard, Dictation.
+- "macOS Dictation is off": turn it on in System Settings, Keyboard. Some languages need it.
 - Say "Sky" with a short pause after it, or hold the key instead.
 
 Start with `skysurfing doctor` (or `npm run skysurfing -- doctor`). It checks macOS, Node, the native helper, the mode and which model each kind of task would use, each provider's key and connection, installed Ollama models, limits, memory and disk, and whether the ChatGPT and Claude apps are connected.
@@ -36,7 +49,7 @@ Native commands work without a model. For everything else:
 
 | Message | Fix |
 | --- | --- |
-| `Claude isn't connected` | Settings, Brain, Sign in with Claude. The sign-in opens in your browser and needs a Claude Console account with credits; a Claude subscription is a separate thing. |
+| `Claude isn't connected` | Settings, Brain, Sign in with Claude. The sign-in opens in your browser and needs a Claude Console account with credits. Max, Ultra and Team plans include some every month. |
 | `no API key (skysurfing keys set …)` | Add the key. SkySurfing checks it against the provider's model list first, which costs nothing. |
 | `… returned 401` | The key is wrong, expired or for another project. `skysurfing keys set <provider>` replaces it. |
 | `… returned 404` | The model name doesn't exist for your account. `skysurfing models <provider>` lists the ones it does. |

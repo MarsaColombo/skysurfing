@@ -7,7 +7,7 @@ import { macLocale, type App } from "./app"
 import { Icon } from "./icons"
 import { t, tx, usd } from "./i18n"
 import { needsCloud } from "./issues"
-import { Accounts, AnswerVoice, Button, Combo, Key, KeyField, MicTest, PERMISSIONS, pttName, ReadAloud, SettingRow, State } from "./parts"
+import { Accounts, AnswerVoice, BrainCheck, Button, Combo, Key, KeyField, MicTest, PERMISSIONS, pttName, Notice, ReadAloud, Repair, SettingRow, State } from "./parts"
 import { instant, LOCALES, SETTINGS } from "./schema"
 import { Ollama } from "./settings"
 import { how } from "./views"
@@ -34,7 +34,7 @@ export function WelcomeTour({ app }: { app: App }) {
   const Body = BODIES[step], done = doneWith(step, app)
   return <div className="welcome sky" data-mood={app.mood}>
     <Horizon />
-    <Surfer mood={step === "recap" ? "done" : step === "hello" ? "idle" : app.mood} />
+    <Surfer mood={step === "recap" && !app.issues.length ? "done" : step === "hello" ? "idle" : app.mood} />
     <main>
       <ol className="steps" aria-label={t("Étapes", "Steps")}>{steps.map((s, i) => <li key={s}><button type="button" data-past={i < at || undefined} aria-current={s === step ? "step" : undefined} title={NAMES[s]()} aria-label={NAMES[s]()} onClick={() => go(s)} /></li>)}</ol>
       <div className="step" key={step}><h1 ref={heading} tabIndex={-1}>{TITLES[step](app)}</h1><Body app={app} next={next} /></div>
@@ -56,7 +56,7 @@ const TITLES: Record<Step, (app: App) => string> = {
   brain: () => t("Qui réfléchit pour les ordres difficiles ?", "Who thinks for the hard orders?"),
   accounts: () => t("Prêter ses mains à Claude", "Lend its hands to Claude"),
   first: () => t("Ton premier ordre", "Your first order"),
-  recap: () => t("C'est prêt", "All set"),
+  recap: (app) => (app.issues.length ? t("Presque prêt", "Almost ready") : t("C'est prêt", "All set")),
 }
 // Whether the step's work is done: the main button then says Continue instead of Skip.
 function doneWith(step: Step, app: App): boolean {
@@ -64,7 +64,7 @@ function doneWith(step: Step, app: App): boolean {
   if (step === "permissions") return PERMISSIONS.every((x) => x.optional || p?.[x.kind] === "granted")
   if (step === "mic") return !!app.mic.heard && !app.mic.on
   if (step === "print") return !!app.backstage?.voice.print && app.reading.state !== "read"
-  if (step === "brain") { const mode = app.get("SKY_INTELLIGENCE_MODE"); return mode === "native" || (mode === "local" && !!app.backstage?.ollama.models.some((m) => m.ok)) || (needsCloud(app.get) && !!app.backstage?.providers.find((x) => x.id === app.get("SKY_CLOUD_PROVIDER"))?.key) }
+  if (step === "brain") { const mode = app.get("SKY_INTELLIGENCE_MODE"); return mode === "native" || (mode === "local" && !!app.backstage?.ollama.models.some((m) => m.ok)) || (needsCloud(app.get) && !!app.backstage?.providers.find((x) => x.id === app.get("SKY_CLOUD_PROVIDER"))?.key && (!app.brain || app.brain === "ok")) }
   if (step === "accounts") return !!app.backstage?.claude.accounts.some((a) => a.here) || !!app.backstage?.chatgpt.connected
   if (step === "first") return app.rows?.[0]?.ok === true && Date.now() - Date.parse(app.rows[0].ts) < 10 * 60_000
   return true
@@ -86,7 +86,7 @@ const Permissions: Body = ({ app }) => {
     return <li key={x.kind} className={x === current ? "current" : ""}>
       <div className="row between"><strong>{x.label()}</strong>{ok ? <State ok>{t("Autorisé", "Allowed")}</State> : x !== current && <span className="soft">{later.includes(x.kind) ? <button type="button" className="link" onClick={() => setLater(later.filter((k) => k !== x.kind))}>{t("Remis à plus tard", "Left for later")}</button> : t("Ensuite", "Next")}</span>}</div>
       {x === current && <><p>{x.why()}</p><p className="soft">{denied ? t("Tu l'as refusée. Le bouton ouvre le bon réglage de macOS : active SkySurfing, puis reviens ici.", "You refused it. The button opens the right macOS setting: turn SkySurfing on, then come back here.") : x.how()}</p>
-        <div className="row"><Button kind="main" onClick={() => { setAsked(x.kind); app.permission(x.kind) }}>{denied ? t("Ouvrir le réglage", "Open the setting") : t("Autoriser", "Allow")}</Button><Button kind="quiet" onClick={() => setLater([...later, x.kind])}>{t("Plus tard", "Later")}</Button>{asked === x.kind && <span className="soft" role="status">{t("En attente de macOS…", "Waiting for macOS…")}</span>}</div></>}
+        <div className="row"><Button kind="main" onClick={() => { setAsked(x.kind); app.permission(x.kind) }}>{denied ? t("Ouvrir le réglage", "Open the setting") : t("Autoriser", "Allow")}</Button><Button kind="quiet" onClick={() => setLater([...later, x.kind])}>{t("Plus tard", "Later")}</Button>{asked === x.kind && <span className="soft" role="status">{t("En attente de macOS…", "Waiting for macOS…")}</span>}{asked === x.kind && x.kind === "accessibility" && <Repair app={app} />}</div></>}
     </li>
   })}</ol>
 }
@@ -111,7 +111,13 @@ const Print: Body = ({ app }) => {
   </>
 }
 
+// The account behind the brain is asked one word, once, as soon as there is one.
+const useBrainCheck = (app: App) => {
+  const ready = needsCloud(app.get) && !!app.backstage?.providers.find((x) => x.id === app.get("SKY_CLOUD_PROVIDER"))?.key
+  useEffect(() => { if (ready && !app.brain) void app.tryBrain() }, [ready]) // eslint-disable-line
+}
 const Brain: Body = ({ app }) => {
+  useBrainCheck(app)
   const mode = app.get("SKY_INTELLIGENCE_MODE"), cloud = needsCloud(app.get), provider = app.get("SKY_CLOUD_PROVIDER"), local = !!app.backstage?.ollama.models.some((m) => m.ok)
   const now = mode === "native" ? "native" : mode === "local" ? "local" : cloud ? "cloud" : ""
   const LIMITS = { SKY_BUDGET_TASK_USD: "0.10", SKY_BUDGET_DAY_USD: "1", SKY_BUDGET_MONTH_USD: "10" }
@@ -122,7 +128,7 @@ const Brain: Body = ({ app }) => {
     void app.save({ SKY_INTELLIGENCE_MODE: cloud ? mode : local ? "balanced" : "economy", SKY_CLOUD_PROVIDER: provider || "anthropic", ...limits })
   }
   const options = [
-    ["cloud", "Claude", t("Le plus capable. Tu te connectes en un clic et tu paies à l'usage, dans la limite de tes plafonds.", "The most capable. You sign in with one click and pay as you go, within your limits.")],
+    ["cloud", "Claude", t("Le plus capable. Tu te connectes en un clic. Payé à l'usage, dans la limite de tes plafonds.", "The most capable. You sign in with one click and pay as you go, within your limits.")],
     ["native", t("Personne, pour l'instant", "Nobody, for now"), instant(app.get("SKY_LOCALE")) ? t("Gratuit. Il ouvre, cherche, clique et range. Rien ne sort du Mac.", "Free. It opens, searches, clicks and arranges. Nothing leaves the Mac.") : t("Gratuit, mais il ne comprendra que des ordres écrits en français ou en anglais.", "Free, but it will only understand orders typed in French or English.")],
     ["local", t("Un modèle sur ce Mac", "A model on this Mac"), t("Gratuit et privé, avec Ollama. Plus lent, et moins malin.", "Free and private, with Ollama. Slower, and less clever.")],
   ]
@@ -130,7 +136,7 @@ const Brain: Body = ({ app }) => {
     <p>{instant(app.get("SKY_LOCALE")) ? t("Les ordres simples n'ont besoin de personne. Résumer une page ou rédiger un mail, si.", "Simple orders need nobody. Summarising a page or writing an email does.") : t("Dans ta langue, il a besoin de Claude ou d'un modèle pour comprendre tes ordres.", "In your language, it needs Claude or a model to understand your orders.")}</p>
     <div className="choices" role="radiogroup" aria-label={t("Cerveau", "Brain")}>{options.map(([v, label, help]) => <label className="choice" key={v}><input type="radio" name="brain" checked={now === v} onChange={() => choose(v)} /><span><strong>{label}</strong><small>{help}</small></span></label>)}</div>
     {now === "local" && <Ollama app={app} />}
-    {now === "cloud" && <>{provider && <KeyField provider={provider} app={app} />}{Object.keys(LIMITS).map((k) => <SettingRow key={k} id={k} app={app} />)}<SettingRow id="SKY_CLOUD_PROVIDER" app={app} /></>}
+    {now === "cloud" && <>{provider && <KeyField provider={provider} app={app} />}<BrainCheck app={app} />{Object.keys(LIMITS).map((k) => <SettingRow key={k} id={k} app={app} />)}<SettingRow id="SKY_CLOUD_PROVIDER" app={app} /></>}
   </>
 }
 
@@ -162,6 +168,7 @@ const First: Body = ({ app }) => {
 }
 
 const Recap: Body = ({ app }) => {
+  useBrainCheck(app)
   const label = (key: string) => { const s = SETTINGS.find((x) => x.key === key)!, o = s.options?.find((x) => x.v === app.get(key)); return o ? tx(o.label) : app.get(key) }
   const missing = PERMISSIONS.filter((x) => !x.optional && app.permissions?.[x.kind] !== "granted"), day = app.get("SKY_BUDGET_DAY_USD"), month = app.get("SKY_BUDGET_MONTH_USD")
   const linked = app.backstage?.claude.accounts.filter((a) => a.here).map((a) => a.name) ?? []
@@ -175,6 +182,7 @@ const Recap: Body = ({ app }) => {
     [t("Claude relié", "Claude linked"), linked.length ? linked.join(", ") : t("Non", "No"), "accounts"],
   ]
   return <>
+    {app.issues.map((i) => <Notice key={i.id} issue={i} app={app} />)}
     <dl className="facts wide">{rows.map(([k, v, s]) => <div key={k}><dt>{k}</dt><dd>{v}<Button kind="quiet" aria-label={t(`Changer : ${k}`, `Change: ${k}`)} onClick={() => app.step(s)}>{t("Changer", "Change")}</Button></dd></div>)}</dl>
     {app.get("SKY_STOP_KEY") !== "off" && <p>{t("À retenir : pour tout arrêter, depuis n'importe quelle app :", "Remember: to stop everything, from any app:")} <Combo combo={app.get("SKY_STOP_KEY")} /></p>}
     <p className="soft">{t("Tout se change dans Réglages. Tu peux y relancer cet accueil.", "Everything can be changed in Settings. You can replay this welcome there.")}</p>

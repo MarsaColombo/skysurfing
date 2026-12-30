@@ -89,7 +89,7 @@ export const SETTINGS: Setting[] = [
       { v: "performance", label: x("Le plus capable", "Most capable"), help: x("Le meilleur modèle cloud, dans la limite de tes plafonds.", "The best cloud model, within your limits.") },
       { v: "custom", label: x("Sur mesure", "Custom"), help: x("Tu choisis le modèle de chaque genre de tâche.", "You pick the model for each kind of task.") }] },
   { key: "SKY_CLOUD_PROVIDER", section: "brain", kind: "choice", def: "", when: cloud, label: x("Fournisseur cloud", "Cloud provider"), words: "claude anthropic openai gemini deepseek openrouter groq clé api",
-    help: x("Il faut une clé API chez lui ; un abonnement ne suffit pas.", "It takes an API key from them; a subscription isn't enough."), options: [
+    help: x("Claude se connecte sans clé, depuis ton navigateur. Les autres demandent une clé API.", "Claude signs in without a key, from your browser. The others take an API key."), options: [
       { v: "", label: x("Aucun", "None") }, { v: "anthropic", label: same("Claude") }, { v: "openai", label: same("OpenAI") }, { v: "gemini", label: same("Google Gemini") }, { v: "deepseek", label: same("DeepSeek") },
       { v: "openrouter", label: same("OpenRouter") }, { v: "groq", label: same("Groq") }, { v: "custom", label: x("Mon serveur", "My own server") }] },
   { key: "SKY_LOCAL_PROVIDER", section: "brain", kind: "choice", def: "ollama", when: local, label: x("Modèles sur ce Mac", "Models on this Mac"), words: "ollama lm studio",

@@ -47,11 +47,14 @@ test("the window opens on the page's own ground", () => {
 });
 
 test("each problem says what to do, the gravest first", async () => {
-  const { issues } = await ui("desktop/issues.ts");
+  const { issues, brainIssue } = await ui("desktop/issues.ts");
   const facts = (over: object) => ({ engine: "ready", values: {}, get: () => "", permissions: { accessibility: "granted", microphone: "granted", speech: "granted", screen: "unasked" }, ...over });
   assert.deepEqual(issues(facts({})), [], "a healthy Mac has nothing to fix");
   assert.deepEqual(issues(facts({ permissions: { accessibility: "granted", microphone: "granted", speech: "granted", screen: "unasked", apps: "unasked", files: "granted" } })).map((i: { id: string }) => i.id), ["early"], "macOS's other questions come before the orders, not in the middle of one");
   const all = issues(facts({ engine: "failed", permissions: { accessibility: "unasked", microphone: "denied", speech: "granted", screen: "unasked" } }));
   assert.deepEqual(all.map((i: { id: string }) => i.id), ["engine", "accessibility", "microphone"]);
   for (const i of all) assert.ok(i.help && i.fixes.length, i.id);
+  // An account that is signed in but can't answer.
+  for (const b of ["credit", "auth", "network", "model", "busy"]) for (const id of ["anthropic", "openai"]) { const i = brainIssue(b, id, id); assert.ok(i.help && i.fixes.some((f: { do: string }) => f.do === "check"), `${id} ${b}`); }
+  for (const b of [undefined, "ok", "asking"]) assert.equal(brainIssue(b, "anthropic", "Claude"), null);
 });

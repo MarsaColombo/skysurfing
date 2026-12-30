@@ -29,7 +29,7 @@ Qui réfléchit quand un ordre demande plus qu'un geste simple.
 | Réglage | Ce que ça change | Par défaut | Où | Nom interne |
 | --- | --- | --- | --- | --- |
 | Comment il réfléchit | Les ordres simples n'ont jamais besoin d'un modèle. | vide | Réglages, Cerveau | `SKY_INTELLIGENCE_MODE` |
-| Fournisseur cloud | Il faut une clé API chez lui ; un abonnement ne suffit pas. | Aucun | Réglages, Cerveau (visible quand il sert) | `SKY_CLOUD_PROVIDER` |
+| Fournisseur cloud | Claude se connecte sans clé, depuis ton navigateur. Les autres demandent une clé API. | Aucun | Réglages, Cerveau (visible quand il sert) | `SKY_CLOUD_PROVIDER` |
 | Modèles sur ce Mac | L'app qui fait tourner les modèles chez toi. | Ollama | Réglages, Cerveau (visible quand il sert) | `SKY_LOCAL_PROVIDER` |
 | Si le modèle local n'y arrive pas | Peut-il passer au modèle payant ? | Me demander | Réglages, Cerveau (visible quand il sert) | `SKY_CLOUD_FALLBACK` |
 | Modèle rapide (cloud) | Pour les ordres courts. Vide : le choix conseillé. | vide | Réglages, Cerveau, options avancées (visible quand il sert) | `SKY_CLOUD_FAST_MODEL` |

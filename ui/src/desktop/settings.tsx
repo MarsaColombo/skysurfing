@@ -2,7 +2,8 @@ import { useState } from "react"
 import type { App, SettingsPage } from "./app"
 import { Icon, type IconName } from "./icons"
 import { t, tx, usd } from "./i18n"
-import { Accounts, AnswerVoice, Button, Confirm, KeyField, MicTest, PERMISSIONS, PermissionRow, ReadAloud, Search, SettingRow, State } from "./parts"
+import { needsCloud } from "./issues"
+import { Accounts, AnswerVoice, BrainCheck, Button, Confirm, KeyField, MicTest, PERMISSIONS, PermissionRow, ReadAloud, Search, SettingRow, State } from "./parts"
 import { matches, SECTIONS, SETTINGS } from "./schema"
 import { Heading } from "./views"
 
@@ -39,12 +40,12 @@ function Page({ id, app }: { id: SettingsPage; app: App }) {
     <div className="group">
       {mine.filter((s) => !s.advanced).map((s) => <SettingRow key={s.key} id={s.key} app={app} />)}
       {id === "voice" && <VoiceExtras app={app} />}
-      {id === "brain" && <><Ollama app={app} /><Keys app={app} /></>}
+      {id === "brain" && <><Ollama app={app} /><Keys app={app} />{needsCloud(app.get) && <BrainCheck app={app} />}</>}
       {id === "permissions" && PERMISSIONS.map((p) => <PermissionRow key={p.kind} kind={p.kind} app={app} />)}
       {id === "accounts" && <Accounts app={app} />}
       {id === "app" && <About app={app} />}
     </div>
-    {id === "app" && <p className="soft">SkySurfing {app.mac?.version}. {t("Logiciel libre, sous licence MIT.", "Free software, under the MIT licence.")}</p>}
+    {id === "app" && <p className="soft">SkySurfing {app.mac?.version}. {t("Logiciel libre, sous licence GPL-3.0.", "Free software, under the GPL-3.0 licence.")}</p>}
     {(more.length > 0 || id === "voice") && <details className="more"><summary>{t("Options avancées", "Advanced options")}<Icon name="chevron" size={16} className="chevron" /></summary><div className="group">{more.map((s) => <SettingRow key={s.key} id={s.key} app={app} />)}{id === "voice" && <WhisperRow app={app} />}</div></details>}
   </>
 }
@@ -74,12 +75,13 @@ function WhisperRow({ app }: { app: App }) {
 }
 
 export function Ollama({ app }: { app: App }) {
+  const [pull, setPull] = useState<"" | "busy" | "failed">("")
   const o = app.backstage?.ollama, mode = app.get("SKY_INTELLIGENCE_MODE")
   if (!o || !["local", "balanced", "economy"].includes(mode) || app.get("SKY_LOCAL_PROVIDER") !== "ollama") return null
-  const good = o.models.filter((m) => m.ok), command = `ollama pull ${o.suggested ?? "qwen3:4b"}`
+  const good = o.models.filter((m) => m.ok)
   const [help, action] = !o.installed ? [t("Installe Ollama, une app gratuite, puis reviens ici.", "Install Ollama, a free app, then come back here."), <Button icon="external" onClick={() => app.link("https://ollama.com/download")}>{t("Obtenir Ollama", "Get Ollama")}</Button>]
-    : !o.running ? [t("Ollama est installé mais fermé. Ouvre l'app, puis vérifie.", "Ollama is installed but closed. Open the app, then check."), <Button icon="refresh" onClick={() => void app.refresh()}>{t("Vérifier", "Check")}</Button>]
-    : !good.length ? [<>{t("Il manque un modèle. Dans le Terminal, lance", "A model is missing. In Terminal, run")} <code>{command}</code></>, <Button icon="refresh" onClick={() => void app.refresh()}>{t("Vérifier", "Check")}</Button>]
+    : !o.running ? [t("Ollama est installé mais fermé.", "Ollama is installed but closed."), <Button onClick={() => void app.openOllama()}>{t("Ouvrir Ollama", "Open Ollama")}</Button>]
+    : !good.length ? [pull === "busy" ? t("Téléchargement en cours : quelques minutes, et quelques Go.", "Downloading: a few minutes, and a few GB.") : pull === "failed" ? t("Le téléchargement s'est arrêté. Vérifie ta connexion et la place libre, puis réessaie.", "The download stopped. Check your connection and free space, then try again.") : t(`Il manque un modèle. ${o.suggested ?? ""} convient à ton Mac.`, `A model is missing. ${o.suggested ?? ""} suits your Mac.`), <Button disabled={pull === "busy" || !o.suggested} onClick={async () => { setPull("busy"); setPull(await app.pullModel() ? "" : "failed") }}>{pull === "busy" ? t("Patiente…", "Please wait…") : t("Télécharger", "Download")}</Button>]
     : [good.map((m) => m.id).join(", "), <State ok>{t("Prêt", "Ready")}</State>]
   return <div className="setting"><div className="setting-text"><span className="label">{t("Ollama sur ce Mac", "Ollama on this Mac")}</span><p>{help}</p></div>{action}</div>
 }

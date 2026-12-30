@@ -1,5 +1,6 @@
 import AppKit
 import CoreBluetooth
+import Security
 
 // The questions macOS would otherwise ask in the middle of an order, asked together while the user is setting SkySurfing up:
 // one per app it drives, one per personal folder, one for Bluetooth. An order waiting behind one of them looks like a refusal.
@@ -11,6 +12,16 @@ final class EarlyPermissions {
     private let known = UserDefaults.standard // an app that is closed can't be asked where it stands: its last answer is kept
     private var bluetooth: CBCentralManager?
     private var asking = false
+
+    // After an update signed without a certificate, macOS has forgotten every answer: those kept here would be wrong.
+    init() {
+        var me: SecCode?, still: SecStaticCode?, rule: SecRequirement?, text: CFString?
+        guard SecCodeCopySelf([], &me) == errSecSuccess, let me, SecCodeCopyStaticCode(me, [], &still) == errSecSuccess, let still,
+              SecCodeCopyDesignatedRequirement(still, [], &rule) == errSecSuccess, let rule, SecRequirementCopyString(rule, [], &text) == errSecSuccess, let now = text as String? else { return }
+        guard known.string(forKey: "signature") != now else { return }
+        for key in known.dictionaryRepresentation().keys where ["asked.", "automation.", "folder."].contains(where: key.hasPrefix) { known.removeObject(forKey: key) }
+        known.set(now, forKey: "signature")
+    }
 
     private func installed(_ id: String) -> URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) }
     private var defaultBrowser: String? {

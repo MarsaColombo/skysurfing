@@ -18,7 +18,9 @@ case "$2" in
 esac
 `); chmodSync(ant, 0o755);
 const seen: Record<string, unknown>[] = [];
-const server = createServer((q, r) => { seen.push(q.headers); r.setHeader("content-type", "application/json"); r.end('{"data":[]}'); });
+let says: [number, string] = [200, ""];
+const server = createServer((q, r) => { seen.push(q.headers); r.setHeader("content-type", "application/json");
+  if (q.url!.includes("/messages")) { r.statusCode = says[0]; r.end(says[1]); } else r.end('{"data":[]}'); });
 await new Promise<void>((go) => server.listen(0, "127.0.0.1", go));
 Object.assign(process.env, { SKY_ANT: ant, SKY_HOME: path.join(root, "home"), SKY_KEYCHAIN: "off", SKY_TEST_NO_KEYCHAIN: "1", SKY_OLLAMA_URL: "http://127.0.0.1:9",
   SKY_ANTHROPIC_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, ANTHROPIC_API_KEY: "sk-ant-of-another-tool" });
@@ -42,6 +44,20 @@ test("signed in from the browser: no key is sent, the access renews once for eve
   assert.equal((await answer({ op: "signOut" })).ok, true);
   assert.equal(existsSync(path.join(root, "home/claude")), false);
   assert.equal((await claude()).signedIn, false);
+});
+
+test("one real word tells an empty account from a refused, missing or busy one", async () => {
+  const body = (message: string) => JSON.stringify({ type: "error", error: { type: "x", message } });
+  for (const [status, message, error] of [[400, "Your credit balance is too low to access the Anthropic API.", "credit"], [401, "invalid x-api-key", "auth"], [404, "model: nope", "model"], [429, "slow down", "busy"], [529, "Overloaded", "busy"]] as const) {
+    says = [status, body(message)];
+    assert.equal((await answer({ op: "tryBrain", args: { provider: "anthropic" } }) as any).error, error, String(status));
+  }
+  says = [200, [{ type: "message_start", message: { usage: { input_tokens: 9 } } }, { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 1 } }].map((e) => `data: ${JSON.stringify(e)}\n\n`).join("")];
+  assert.equal((await answer({ op: "tryBrain", args: { provider: "anthropic" } }) as any).ok, true);
+  const url = process.env.SKY_ANTHROPIC_URL; process.env.SKY_ANTHROPIC_URL = "http://127.0.0.1:9";
+  assert.equal((await answer({ op: "tryBrain", args: { provider: "anthropic" } }) as any).error, "network");
+  process.env.SKY_ANTHROPIC_URL = url;
+  assert.equal((await answer({ op: "tryBrain", args: { provider: "evil" } })).ok, false);
 });
 
 test("a tab closed without approving, a missing tool, an ended sign-in: said, never a crash", async () => {

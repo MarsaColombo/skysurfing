@@ -16,7 +16,8 @@ struct SpeechHealth {
         return (failures == 1 ? 0.5 : 10, failures == 2)
     }
 
-    static func reason(freeBytes: Int?) -> String { (freeBytes ?? .max) < 1_000_000_000 ? "disk" : "engine" }
+    // 201: "Siri and Dictation are disabled", which macOS asks for in some languages.
+    static func reason(freeBytes: Int?, code: Int = 0) -> String { code == 201 ? "dictation" : (freeBytes ?? .max) < 1_000_000_000 ? "disk" : "engine" }
     static func freeBytes() -> Int? {
         try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
     }

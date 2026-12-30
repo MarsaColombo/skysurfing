@@ -597,7 +597,7 @@ native.on("ptt_empty", () => {
 });
 native.on("audio_restart", (e) => console.log(dim(`   microphone reconnected (${e.reason})`)));
 native.on("audio_error", (e) => console.log(`microphone problem: ${e.error}`));
-native.on("speech_failed", (e) => { const why = speechFailure(e.reason === "disk" ? 0 : Infinity); console.log(`${why} (${e.code}).`); native.hud(why, "error"); });
+native.on("speech_failed", (e) => { const why = e.reason === "dictation" ? "macOS Dictation is off. Turn it on in System Settings, Keyboard" : speechFailure(e.reason === "disk" ? 0 : Infinity); console.log(`${why} (${e.code}).`); native.hud(why, "error"); });
 native.on("no_mic", () => { console.log("No microphone connected (is your headset on?). SkySurfing will start listening as soon as one connects; typing works meanwhile."); native.hud("No microphone. Connect your headset", "error"); });
 native.on("mic_connected", (e) => { console.log(dim(`microphone connected: ${e.mic}. Listening.`)); native.hud(`Listening on ${e.mic}`, "done"); });
 native.on("mic_lost", (e) => { console.log(`microphone disconnected: ${e.mic}. Waiting for it to come back…`); native.hud(`${e.mic} disconnected`, "error"); });

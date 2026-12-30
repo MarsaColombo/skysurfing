@@ -1,5 +1,5 @@
 // The page in an ordinary browser: made-up answers, so every screen can be looked at. Nothing runs, nothing is saved.
-//   ?view=Settings&page=brain   ?welcome=voice   ?case=empty|trouble|paid   ?lang=en
+//   ?view=Settings&page=brain   ?welcome=voice   ?case=empty|trouble|paid   ?brain=credit|auth|network|busy   ?mic=dictation|disk|engine   ?lang=en
 import type { Audit, Backstage, Kept } from "./types"
 
 const q = new URLSearchParams(typeof location === "undefined" ? "" : location.search)
@@ -28,11 +28,12 @@ const kept: Kept = kase === "empty" ? { phrases: {}, memory: "", workspaces: [],
   workspaces: [{ name: "projet lancement", apps: ["Safari", "Notes", "Figma"] }], recipes: [{ name: "mode travail", steps: 4 }],
 }
 let reads = 0
+const ollama = { running: !["empty", "trouble", "ollama"].includes(kase), models: !["empty", "ollama"].includes(kase) }
 const state = (): Backstage => ({
   providers: [P("anthropic", "Claude", false, "https://platform.claude.com/keys/api-keys", { fast: "claude-haiku-5-5", smart: "claude-sonnet-5-5" }), P("openai", "OpenAI", false, "https://platform.openai.com/api-keys", { fast: "gpt-6-luna", smart: "gpt-6.1-terra" }), P("gemini", "Google Gemini", false, "https://aistudio.google.com/apikey"), P("deepseek", "DeepSeek", false, "https://platform.deepseek.com/api_keys"), P("openrouter", "OpenRouter", false, "https://openrouter.ai/settings/keys"), P("groq", "Groq", false, "https://console.groq.com/keys"), P("ollama", "Ollama", true), P("lmstudio", "LM Studio", true), P("custom", "Custom", false)],
   spending: kase === "trouble" ? { day: 1.02, month: 4.2, unknown: 1 } : { day: paid ? 0.034 : 0, month: paid ? 1.27 : 0, unknown: 0 },
   claude: { app: true, accounts }, chatgpt: { found: true, connected: false },
-  ollama: { installed: kase !== "empty", running: kase !== "empty" && kase !== "trouble", models: kase === "empty" ? [] : [{ id: "qwen3:1.7b", bytes: 1.4e9, vision: false, ok: true }], suggested: "qwen3:4b" },
+  ollama: { installed: kase !== "empty", running: ollama.running, models: !ollama.models ? [] : [{ id: "qwen3:1.7b", bytes: 1.4e9, vision: false, ok: true }], suggested: "qwen3:4b" },
   voice,
 })
 
@@ -53,6 +54,7 @@ export function demo(action: string, p: Record<string, unknown>, emit: (name: st
       return
     case "saveSettings": Object.assign(settings, p.settings); if ((p.settings as Record<string, string>).ANTHROPIC_API_KEY !== undefined) { if (settings.ANTHROPIC_API_KEY) keys.add("anthropic"); else keys.delete("anthropic"); delete settings.ANTHROPIC_API_KEY } later(80, "settings", { ...settings }); later(80, "settings_saved", {}); return
     case "openPermissions": if ((p.kind as string) in permissions) { permissions[p.kind as string] = "granted"; later(700, "permissions", { ...permissions }) } return
+    case "repairAccessibility": permissions.accessibility = "unasked"; later(100, "permissions", { ...permissions }); return
     case "startEngine": case "restartEngine": emit("engine", { state: "starting" }); later(900, "engine", { state: "ready" }); return
     case "stopEngine": emit("engine", { state: "off" }); return
     case "runCommand": {
@@ -69,6 +71,7 @@ export function demo(action: string, p: Record<string, unknown>, emit: (name: st
     case "micTest": {
       if (!p.on) { window.clearInterval(meter); emit("micTest", { on: false }); return }
       emit("micTest", { on: true, mic: "Micro du MacBook" })
+      if (q.has("mic")) return later(600, "speech_failed", { reason: q.get("mic") })
       meter = window.setInterval(() => emit("micLevel", { level: 0.05 + Math.random() * 0.3 }), 80)
       later(900, "partial", { text: "bonjour" }); later(1500, "partial", { text: "bonjour SkySurfing" }); return
     }
@@ -89,6 +92,9 @@ export function demo(action: string, p: Record<string, unknown>, emit: (name: st
       if (p.op === "models") return void done({ models: [{ id: "claude-haiku-5-5", vision: true }, { id: "claude-sonnet-5-6", vision: true }] })
       if (p.op === "setKey") { if (String(args.key).length < 12) return void done({ ok: false, error: "refused" }); keys.add(String(args.provider)); return void done({ stored: args.provider !== "anthropic" }) }
       if (p.op === "signIn") return void window.setTimeout(() => { signed = true; done({}) }, 2500)
+      if (p.op === "tryBrain") return void window.setTimeout(() => done(q.get("brain") ? { ok: false, error: q.get("brain") } : {}), 700)
+      if (p.op === "openOllama") { ollama.running = true; return void done({}) }
+      if (p.op === "pullModel") return void window.setTimeout(() => { ollama.models = true; done({}) }, 1500)
       if (p.op === "signOut") { signed = false; return void done({}) }
       if (p.op === "deleteKey") { keys.delete(String(args.provider)); return void done({}) }
       if (p.op === "connect" && args.target === "claude") { const a = accounts.find((x) => x.profile === args.profile)!; a.connected = a.here = !args.remove }

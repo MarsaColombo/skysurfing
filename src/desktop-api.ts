@@ -20,8 +20,8 @@ import { deleteKey, keyAccount, plausibleKey, saveKey, SERVICE } from "./brain/p
 import { ollamaInstalled } from "./brain/providers/ollama.ts";
 import { signedIn, signIn, signOut } from "./brain/providers/claude-login.ts";
 import { isLocalProvider, PROVIDER_IDS, PROVIDERS } from "./brain/providers/registry.ts";
-import type { ProviderId } from "./brain/providers/types.ts";
-import { spent, startOfDay, startOfMonth } from "./brain/providers/usage.ts";
+import { getJson, ProviderError, type ProviderId } from "./brain/providers/types.ts";
+import { costOf, recordUsage, spent, startOfDay, startOfMonth } from "./brain/providers/usage.ts";
 
 const LOG = () => process.env.SKY_LOG ?? AUDIT_LOG;
 // Without -w, `security` says whether the item exists and macOS asks nothing.
@@ -84,6 +84,29 @@ const ops: Record<string, (args: Record<string, unknown>) => unknown> = {
     const how = await signIn();
     if (how !== "ok") return { ok: false, error: how };
     return (await getProvider("anthropic").health()).ok ? {} : { ok: false, error: "unreachable" };
+  },
+  // One word asked of the model, for about a thousandth of a cent: a sign-in or a key can be good and the account empty,
+  // and only a real request says so.
+  async tryBrain(args) {
+    const id = provider(args.provider), model = process.env.SKY_CLOUD_FAST_MODEL || PROVIDERS[id].suggested?.fast;
+    if (!model) return { ok: false, error: "model" };
+    delete process.env.SKY_KEYCHAIN;
+    try {
+      const r = await getProvider(id).chat({ model, messages: [{ role: "user", content: "Say ok" }], maxTokens: 64, reasoning: "off", timeoutMs: 20_000 }), c = costOf(id, model, r.usage, false);
+      recordUsage({ ts: new Date().toISOString(), provider: id, model, local: false, tier: "probe", calls: 1, inputTokens: r.usage.inputTokens, outputTokens: r.usage.outputTokens, usd: c.usd, costSource: c.source, ms: r.ms, ok: true });
+      return {};
+    } catch (err) {
+      const kind = err instanceof ProviderError ? err.kind : "network", said = (err as Error).message;
+      return { ok: false, error: /crédit|credit/i.test(said) ? "credit" : kind === "auth" ? "auth" : kind === "network" || kind === "timeout" ? "network" : kind === "not_found" || kind === "bad_request" ? "model" : "busy", said };
+    }
+  },
+  // Ollama without the Terminal: its app is opened, and the model that fits this Mac is downloaded.
+  openOllama() { execFileSync("open", ["-ga", "Ollama"], { timeout: 10_000 }); return {}; },
+  async pullModel() {
+    const model = (await ollama()).suggested;
+    if (!model) return { ok: false, error: "none" };
+    await getJson(`${PROVIDERS.ollama.baseUrl()}/api/pull`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model, stream: false }), timeoutMs: 3_500_000 });
+    return { model };
   },
   async signOut() { await signOut(); return { ok: !signedIn() }; },
   // Checked against the provider's model list, which is free, then stored. Claude's key is stored by the app itself

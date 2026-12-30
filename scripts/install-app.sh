@@ -24,6 +24,8 @@ failed() {
 not_running() {
   ! pgrep -f "$TARGET/Contents/MacOS/SkySurfing" >/dev/null || die "Quitte SkySurfing, puis relance cette commande." "Quit SkySurfing, then run this command again."
 }
+# Sans certificat, chaque version est une autre app pour macOS : ses anciens interrupteurs resteraient activés sans effet. On les efface, l'accueil les redemande.
+rule() { codesign -d -r- "$1" 2>/dev/null || true; }
 # Chaque étape écrit à part, puis dans le journal quand vient son tour : la fin du journal est donc celle de l'étape qui échoue.
 start() { "$1" >"$LOG.$1" 2>&1 & }
 finish() { local code=0; wait "$1" 2>/dev/null || code=$?; cat "$LOG.$2" >>"$LOG"; rm -f "$LOG.$2"; [[ $code -eq 0 ]] || exit 1; say "✓ $3" "✓ $4"; }
@@ -86,6 +88,7 @@ main() {
     xcode-select --install >/dev/null 2>&1 || true
     die "Il manque les outils d'Apple. Accepte la fenêtre qui s'ouvre, puis relance cette commande." "Apple's command line tools are missing. Accept the window that opens, then run this command again."
   fi
+  [[ "$(df -k "$HOME" | awk 'NR==2 {print int($4 / 1048576)}')" -ge 4 ]] || die "Il faut 4 Go libres pour construire l'app. Fais de la place, puis relance cette commande." "Building the app needs 4 GB free. Make some room, then run this command again."
   [[ "${1:-}" == "--build-only" ]] || not_running
   mkdir -p "$(dirname "$LOG")"; : > "$LOG"; trap failed EXIT
 
@@ -109,8 +112,14 @@ main() {
 
   not_running # elle a pu être rouverte entre-temps
   # L'ancienne app n'est retirée qu'une fois la nouvelle entièrement copiée.
+  local before=""; [[ ! -d "$TARGET" ]] || before="$(rule "$TARGET")"
   rm -rf "$TARGET.new"; ditto "$APP" "$TARGET.new" >>"$LOG" 2>&1
   rm -rf "$TARGET"; mv "$TARGET.new" "$TARGET"; rm -rf dist/local
-  say "✓ SkySurfing est installé. Ouvre-le depuis Applications." "✓ SkySurfing is installed. Open it from Applications."
+  if [[ -n "$before" && "$before" != "$(rule "$TARGET")" ]]; then
+    tccutil reset All dev.skysurfing.app >>"$LOG" 2>&1 || true
+    say "Cette version n'a pas la même signature : macOS va te redemander les autorisations." "This version is signed differently: macOS will ask for the permissions again."
+  fi
+  say "✓ SkySurfing est installé. Je l'ouvre." "✓ SkySurfing is installed. Opening it."
+  open "$TARGET" >>"$LOG" 2>&1 || say "Ouvre-le depuis Applications." "Open it from Applications."
 }
 main "$@"
