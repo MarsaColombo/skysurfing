@@ -1,0 +1,147 @@
+SkySurfing Apple Silicon test app — third-party notices
+
+TEST ARTIFACT ONLY
+Public redistribution rights for Anthropic's bundled Claude executable must be
+reviewed before any public release. The Claude Agent
+SDK's own license and notices remain in its staged node_modules packages.
+
+SkySurfing
+  Copyright (c) 2026 Aymeric Biaou. Portions copyright (c) 2026 Abhinav Rai.
+  GNU General Public License v3.0, with an additional permission; portions under
+  the MIT License. See LICENSE and NOTICE.md in the source, both shipped with the app.
+
+Node.js 26.15.1 (darwin-arm64)
+  Source: https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz
+  Node.js and its bundled dependencies; see licenses/Node-LICENSE.txt.
+
+whisper.cpp 1.9.6
+  Release: https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.6
+  Source: https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/refs/tags/v1.9.6
+  MIT License; see licenses/whisper.cpp-LICENSE.txt.
+
+Mermaid 13.0.0
+  Package: https://registry.npmjs.org/mermaid/-/mermaid-13.0.0.tgz
+  MIT License; see licenses/Mermaid-LICENSE.txt.
+
+React and ReactDOM 19.3.1
+  MIT License; see licenses/React-LICENSE.txt and licenses/ReactDOM-LICENSE.txt.
+
+Motion 15.0.3
+  MIT License; see licenses/Motion-LICENSE.txt.
+
+Orchestrator npm dependencies
+  Versions and integrity hashes are pinned by package-lock.json. Their original
+  package layout, license fields, and shipped license/notice files are retained
+  under Resources/orchestrator/node_modules/.
+
+Speech on this Mac (bin/skyear, built by scripts/build-ear.sh)
+  The models below are not inside the app: they are read from
+  ~/Library/Application Support/SkySurfing/models. Whoever hands them over with it
+  must hand over these notices too.
+
+  FluidAudio, commit 07346bf506b60968f88054d58d21e2e0fd66417a
+    Source: https://github.com/FluidInference/FluidAudio
+    Apache License 2.0; http://www.apache.org/licenses/LICENSE-2.0
+    Built without its text-to-speech parts. It includes fastcluster and VBx;
+    their licenses are in its ThirdPartyLicenses folder.
+
+  Cohere Transcribe 2.0 Nano: the speech recognition in use
+    Model: https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano
+    Core ML conversion by Fluid Inference (q8):
+    https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml
+    Apache License 2.0; http://www.apache.org/licenses/LICENSE-2.0
+
+  Voice print: wespeaker_v2
+    WeSpeaker VoxCeleb ResNet34-LM, by WeSpeaker, published by pyannote:
+    https://huggingface.co/pyannote/wespeaker-voxceleb-resnet34-LM
+    Modified by Fluid Inference (Core ML conversion, 8-bit weights):
+    https://huggingface.co/FluidInference/speaker-diarization-coreml
+    CC-BY-4.0; https://creativecommons.org/licenses/by/4.0/
+
+  Voice detection: pyannote_segmentation
+    pyannote segmentation-3.0, Copyright (c) 2023 CNRS, MIT License (below):
+    https://huggingface.co/pyannote/segmentation-3.0
+    Modified by Fluid Inference (Core ML conversion), same repository as above.
+
+  Parakeet TDT 0.6B v3: used by earlier versions, no longer shipped nor loaded
+    By NVIDIA: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+    Modified by Fluid Inference (Core ML conversion):
+    https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml
+    CC-BY-4.0; https://creativecommons.org/licenses/by/4.0/
+
+Whisper small (q5_1), downloaded by setup only for "any language"
+  By OpenAI, converted by the whisper.cpp project:
+  https://huggingface.co/ggerganov/whisper.cpp
+  MIT License.
+
+Mermaid MIT license
+-------------------
+The MIT License (MIT)
+
+Copyright (c) 2014 - 2026 Knut Sveidqvist
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+whisper.cpp MIT license
+-----------------------
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+pyannote segmentation-3.0 MIT license
+-------------------------------------
+MIT License
+
+Copyright (c) 2023 CNRS
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

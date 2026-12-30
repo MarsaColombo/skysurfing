@@ -1,0 +1,26 @@
+name: Bug report
+description: Something didn't work as you expected (en français, c'est très bien aussi)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security problem? Use the Security tab instead. Logs contain your own words: read them before pasting."
+  - type: input
+    id: said
+    attributes: { label: "What did you say or do?", placeholder: "Sky, put Safari on the left" }
+    validations: { required: true }
+  - type: textarea
+    id: happened
+    attributes: { label: "What happened, and what did you expect?" }
+    validations: { required: true }
+  - type: dropdown
+    id: how
+    attributes: { label: "How often?", options: [Every time, Sometimes, Once] }
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes: { label: Versions, placeholder: "SkySurfing 0.3.0, macOS 26.3, M4" }
+    validations: { required: true }
+  - type: textarea
+    id: doctor
+    attributes: { label: "Output of `npm run skysurfing -- doctor` (optional)", render: text }

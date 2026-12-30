@@ -1,0 +1,12 @@
+name: Idea
+description: Something SkySurfing should be able to do
+labels: [enhancement]
+body:
+  - type: input
+    id: sentence
+    attributes: { label: "What would you like to say?", placeholder: "Sky, send this file to my printer" }
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes: { label: "What should happen on the Mac?", description: And how you do it by hand today. }
+    validations: { required: true }

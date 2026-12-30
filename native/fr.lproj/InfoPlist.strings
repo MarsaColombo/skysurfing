@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "SkySurfing écoute tes ordres quand tu maintiens sa touche ou que tu l’appelles.";
+"NSSpeechRecognitionUsageDescription" = "SkySurfing transforme ta voix en ordres, sur ce Mac dès que macOS peut le faire ici.";
+"NSAppleEventsUsageDescription" = "SkySurfing pilote tes apps quand tu le lui demandes.";
+"NSBluetoothAlwaysUsageDescription" = "SkySurfing allume ou coupe le Bluetooth quand tu le lui demandes.";

@@ -1,0 +1,17 @@
+node_modules/
+bin/
+.env
+.DS_Store
+*.log
+logs/
+.impeccable/
+.claude/
+bench/*.jsonl
+ui/dist/
+ui/dist-desktop/
+dist/
+.taste-skill/
+native/ear/FluidAudio/
+native/ear/.build/
+# Private or paid additions stay in their own repository (docs/extending.md).
+extensions/

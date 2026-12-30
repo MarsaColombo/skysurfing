@@ -1,0 +1,22 @@
+/* SkySurfing's palette: the icon's blues, white, navy. Rules in DESIGN.md; test/skysurfing-design.test.ts measures the pairs.
+   native/app/DesktopWindow.swift repeats --ground. */
+:root {
+  color-scheme: light dark;
+  --ground: #f3f8fd; --surface: #ffffff; --raised: #e2eefa;
+  --ink: #14284a; --muted: #46607f; --line: #cbdcee; --control-line: #6b87a8;
+  --ocean: #1460b9; --ocean-deep: #0e4a91; --on-ocean: #ffffff;
+  --good: #0e7353; --bad: #b3322b; --warn: #855600; --bad-wash: #fbe9e7; --warn-wash: #fdf1da;
+  /* The icon's sky, the same in both themes. Words sit on sky-high only: white is too faint on the two others. */
+  --sky-high: #1460b9; --sky-mid: #2994d6; --sky-low: #41c2f6; --on-sky: #ffffff; --on-sky-soft: #dcebfb;
+  --on-sky-field: #0d4688; --on-sky-line: #9cc9f0; --navy: #1e3a66; --on-cloud-soft: #46607f;
+  --lift: 0 1px 2px rgb(20 40 74 / .05), 0 4px 14px rgb(20 40 74 / .05); --float: 0 2px 6px rgb(13 40 82 / .14), 0 18px 48px rgb(13 40 82 / .24);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0b1a30; --surface: #122744; --raised: #1a3558;
+    --ink: #eef5fd; --muted: #a9c1dc; --line: #213f66; --control-line: #6f90b8;
+    --ocean: #5cc8f7; --ocean-deep: #a5e0fb; --on-ocean: #0b1a30;
+    --good: #6fd6b0; --bad: #ff9d94; --warn: #f2c265; --bad-wash: #3d2230; --warn-wash: #35301f;
+    --lift: 0 1px 2px rgb(0 0 0 / .2); --float: 0 2px 6px rgb(0 0 0 / .3), 0 18px 48px rgb(0 0 0 / .45);
+  }
+}
