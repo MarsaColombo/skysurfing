@@ -214,12 +214,12 @@ export class LoopAgent extends Agent {
 
   // A prepared request serves a command only if the words (sameRequest) and everything it was built on are the same.
   private preparedKey(command: string, ctx: Context, smart: boolean, model?: string) {
-    // Two readings of the same screen differ by their refs, two situations by the time. Everything else must be the same,
+    // Two readings of the same screen differ by their refs, two situations by the time and the exact room left. Everything else must be the same,
     // fields added to Context later included. What the second recogniser heard is known only once the sentence is over:
     // it counts when its words are other words, as only then does Claude read them (spokenNote).
     const { page, snapshot, situation, spoken, ...rest } = ctx;
     const live = spoken?.live && !sameRequest(spoken.live, command) ? spoken.live : "";
-    return JSON.stringify([!!spoken, live, smart, model ?? "", page?.url, page?.text, snapshot?.window, snapshot && String(snapshot.tree).replace(/\[\w+\]/g, ""), situation?.replace(/^Time:.*$/m, ""), rest, thread(), wayBack(), habits(command), this.canvasOpen, this.turns]);
+    return JSON.stringify([!!spoken, live, smart, model ?? "", page?.url, page?.text, snapshot?.window, snapshot && String(snapshot.tree).replace(/\[\w+\]/g, ""), situation?.replace(/^Time:.*$|\d+% memory available, [\d.]+ GB disk free/gm, ""), rest, thread(), wayBack(), habits(command), this.canvasOpen, this.turns]);
   }
 
   // Asks Claude on what has been said so far. Its reply is only kept: no step runs, nothing is shown. send() with the

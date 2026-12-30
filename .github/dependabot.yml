@@ -1,4 +1,5 @@
 version: 2
 updates:
-  - { package-ecosystem: npm, directories: ["/", "/ui"], schedule: { interval: monthly }, groups: { npm: { patterns: ["*"] } } }
+  - { package-ecosystem: npm, directories: ["/", "/ui"], schedule: { interval: monthly }, groups: { npm: { patterns: ["*"] } },
+      ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] } # a major version is a decision, not a routine
   - { package-ecosystem: github-actions, directory: "/", schedule: { interval: monthly } }

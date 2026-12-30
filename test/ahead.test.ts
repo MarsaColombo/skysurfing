@@ -88,7 +88,7 @@ async function skysurfing(said: [string, number][], extra: Record<string, string
       { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Voilà la réponse." } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 5 } }, { type: "message_stop" }]) res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
     res.end();
   } });
-  const env: NodeJS.ProcessEnv = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("SKY_"))), SKY_HOME: home, SKY_KEYCHAIN: "off", SKY_NATIVE_SOCKET: sock, SKY_LOG: path.join(home, "audit.jsonl"), SKY_LOCALE: "fr-FR",
+  const env: NodeJS.ProcessEnv = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("SKY_"))), SKY_HOME: home, SKY_KEYCHAIN: "off", SKY_NATIVE_SOCKET: sock, SKY_LOG: path.join(home, "audit.jsonl"), SKY_LOCALE: "fr-FR", SKY_APPS: process.env.SKY_APPS ?? "Safari,Claude",
     SKY_SPEAK: "0", SKY_INTELLIGENCE_MODE: "balanced", SKY_CLOUD_PROVIDER: "anthropic", SKY_ANTHROPIC_URL: claude.url, ANTHROPIC_API_KEY: "test-not-real", SKY_LOCAL_PROVIDER: "lmstudio", ...extra };
   if (voice?.print) writeFileSync(path.join(home, "voice.json"), JSON.stringify({ voice: [1, 0] }));
   if (voice?.lab) { // a pretend microphone program, in the app's layout: nothing is recorded
@@ -118,13 +118,13 @@ test("main.ts : l'app s'ouvre pendant la phrase, une seule fois, puis la suite",
 });
 
 test("main.ts : la demande préparée pendant une pause est la seule envoyée à Claude", mac, async () => {
-  const r = await skysurfing([[`voice:900+900:${QUICK}`, 3500]]);
+  const r = await skysurfing([[`voice:900+2000:${QUICK}`, 4600]]);
   assert.equal(r.audit.at(-1).path, "model", r.out); assert.equal(r.audit.at(-1).ok, true, r.out);
   assert.equal(r.audit.at(-1).result, "Voilà la réponse.");
-  assert.deepEqual(r.audit.at(-1).ahead, { done: 0, prepared: 1, dropped: 0, used: true });
+  assert.deepEqual(r.audit.at(-1).ahead, { done: 0, prepared: 1, dropped: 0, used: true }, JSON.stringify(r.audit.at(-1)) + r.out);
   assert.equal(r.asked.length, 1, "une seule demande payée");
   assert.equal(r.calls.length, 0);
-  const off = await skysurfing([[`voice:900+900:${QUICK}`, 3500]], { SKY_PREPARE: "0" });
+  const off = await skysurfing([[`voice:900+2000:${QUICK}`, 4600]], { SKY_PREPARE: "0" });
   assert.equal(off.audit.at(-1).result, "Voilà la réponse."); assert.equal(off.audit.at(-1).ahead?.used, undefined);
 });
 
