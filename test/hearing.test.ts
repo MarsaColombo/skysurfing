@@ -20,7 +20,7 @@ function withFiveChromeProfiles(t: { after(fn: () => void): void }) {
   t.after(() => { process.env.HOME = realHome; rmSync(home, { recursive: true, force: true }); });
 }
 
-test("near misses from the owner's recordings become the command", (t) => {
+test("near misses become the command", (t) => {
   withFiveChromeProfiles(t);
   assert.equal(correct("Make a text figure please").text, "make the text bigger");
   assert.equal(correct("Get rid of the stab").text, "get rid of this tab");

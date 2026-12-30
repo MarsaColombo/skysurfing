@@ -29,7 +29,7 @@ That last command really acts on your Mac. Put `SKY_DRY=1` in front of it to see
 | Diagnose an installation | `npm run skysurfing -- doctor` |
 | Look for a key left in the files | `node scripts/scan-secrets.js` |
 
-The tests need no API key and send no paid request. The scripts in `bench/` call real models and cost money.
+The tests need no API key, send no paid request and don't depend on the apps you have. Run them with `npm test`, which names the ones they expect. The scripts in `bench/` call real models and cost money.
 
 ## Find your way
 

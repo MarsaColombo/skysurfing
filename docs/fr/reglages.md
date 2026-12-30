@@ -123,6 +123,7 @@ Ces variables existent dans le code. Elles ne sont pas dans la fenêtre, pour la
 | `APP_SHELL` | option de compilation, pas un réglage |
 | `SKY_ANTHROPIC_URL` | adresse officielle du fournisseur ; « Mon serveur » couvre les autres cas |
 | `SKY_APP` | posé par l'app à chaque lancement ; le changer la casserait |
+| `SKY_APPS` | sert aux tests et aux mesures |
 | `SKY_AS_SPOKEN` | sert aux tests et aux mesures |
 | `SKY_CLAUDE_CACHE` | réduit déjà le coût ; aucun intérêt à le couper |
 | `SKY_CLAUDE_EXECUTABLE` | chemin de développement |

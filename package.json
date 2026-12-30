@@ -17,7 +17,7 @@
     "build:native": "sh scripts/build-native.sh",
     "start": "node src/main.ts",
     "text": "node src/main.ts --text",
-    "test": "node --test test/*.test.ts",
+    "test": "SKY_APPS='Safari,Claude,Claude Admin,Claude Privé,Claude Perso,Google Chrome,Visual Studio Code,Zed,Spotify,Slack' node --test test/*.test.ts",
     "typecheck": "tsc -p .",
     "check": "npm run typecheck && npm test",
     "report": "node src/report.ts",

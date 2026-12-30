@@ -65,8 +65,9 @@ export function bestMatch<T>(said: string, items: T[], name: (t: T) => string, m
 let appCache: { at: number; names: string[] } | undefined;
 export function installedApps(): string[] {
   if (appCache && Date.now() - appCache.at < 60_000) return appCache.names;
-  const dirs = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities", path.join(homedir(), "Applications")];
-  const names = new Set<string>(["Finder"]); // it lives outside these folders; without it "Finder" sounded like FindMy
+  const added = process.env.SKY_APPS?.split(","); // the tests name them, so that they don't depend on what this Mac has
+  const dirs = ["/System/Applications", "/System/Applications/Utilities", ...(added ? [] : ["/Applications", "/Applications/Utilities", path.join(homedir(), "Applications")])];
+  const names = new Set<string>(["Finder", ...(added ?? [])]); // it lives outside these folders; without it "Finder" sounded like FindMy
   for (const d of dirs) { try { for (const f of readdirSync(d)) if (f.endsWith(".app")) names.add(f.slice(0, -4).replace(/\u200e/g, "")); } catch {} }
   appCache = { at: Date.now(), names: [...names] };
   return appCache.names;

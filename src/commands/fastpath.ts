@@ -293,7 +293,7 @@ export function namesMore(s: Step): boolean {
   return s.cmd === "open_url" && Object.keys(SITES).some((k) => SITES[k] === s.args?.url && longer(k, Object.keys(SITES)));
 }
 // Several copies of Claude run side by side, each its own account: the names installed here, and the usual three.
-const copies = () => [...new Set(["Claude Admin", "Claude Privé", "Claude Perso", ...installedApps().filter((n) => /^claude \p{L}+$/iu.test(n))])];
+const copies = () => [...new Set(installedApps().filter((n) => /^claude \p{L}+$/iu.test(n)))];
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const claudeRe = () => `(?:(?:le |mon |the |my |l'app(?:li|lication)? )?(claude(?: (?:${copies().map((n) => n.slice(7).replace(/é/g, "[ée]")).join("|")}))?)(?! code)(?: app)?)`;
 const copy = (heard?: string) => heard && (copies().find((n) => plain(n) === plain(heard)) ?? "Claude");
