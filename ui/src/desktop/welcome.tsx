@@ -8,7 +8,7 @@ import { Icon } from "./icons"
 import { t, tx, usd } from "./i18n"
 import { needsCloud } from "./issues"
 import { Accounts, AnswerVoice, Button, Combo, Key, KeyField, MicTest, PERMISSIONS, pttName, ReadAloud, SettingRow, State } from "./parts"
-import { LOCALES, SETTINGS } from "./schema"
+import { instant, LOCALES, SETTINGS } from "./schema"
 import { Ollama } from "./settings"
 import { how } from "./views"
 
@@ -122,15 +122,15 @@ const Brain: Body = ({ app }) => {
     void app.save({ SKY_INTELLIGENCE_MODE: cloud ? mode : local ? "balanced" : "economy", SKY_CLOUD_PROVIDER: provider || "anthropic", ...limits })
   }
   const options = [
-    ["native", t("Personne, pour l'instant", "Nobody, for now"), t("Gratuit. Il ouvre, cherche, clique et range. Rien ne sort du Mac.", "Free. It opens, searches, clicks and arranges. Nothing leaves the Mac.")],
+    ["cloud", "Claude", t("Le plus capable. Tu te connectes en un clic et tu paies à l'usage, dans la limite de tes plafonds.", "The most capable. You sign in with one click and pay as you go, within your limits.")],
+    ["native", t("Personne, pour l'instant", "Nobody, for now"), instant(app.get("SKY_LOCALE")) ? t("Gratuit. Il ouvre, cherche, clique et range. Rien ne sort du Mac.", "Free. It opens, searches, clicks and arranges. Nothing leaves the Mac.") : t("Gratuit, mais il ne comprendra que des ordres écrits en français ou en anglais.", "Free, but it will only understand orders typed in French or English.")],
     ["local", t("Un modèle sur ce Mac", "A model on this Mac"), t("Gratuit et privé, avec Ollama. Plus lent, et moins malin.", "Free and private, with Ollama. Slower, and less clever.")],
-    ["cloud", t("Claude ou un autre, avec ta clé API", "Claude or another, with your API key"), t("Le plus capable. Tu paies à l'usage, dans la limite de tes plafonds.", "The most capable. You pay as you go, within your limits.")],
   ]
   return <>
-    <p>{t("Les ordres simples n'ont besoin de personne. Résumer une page ou rédiger un mail, si.", "Simple orders need nobody. Summarising a page or writing an email does.")}</p>
+    <p>{instant(app.get("SKY_LOCALE")) ? t("Les ordres simples n'ont besoin de personne. Résumer une page ou rédiger un mail, si.", "Simple orders need nobody. Summarising a page or writing an email does.") : t("Dans ta langue, il a besoin de Claude ou d'un modèle pour comprendre tes ordres.", "In your language, it needs Claude or a model to understand your orders.")}</p>
     <div className="choices" role="radiogroup" aria-label={t("Cerveau", "Brain")}>{options.map(([v, label, help]) => <label className="choice" key={v}><input type="radio" name="brain" checked={now === v} onChange={() => choose(v)} /><span><strong>{label}</strong><small>{help}</small></span></label>)}</div>
     {now === "local" && <Ollama app={app} />}
-    {now === "cloud" && <><SettingRow id="SKY_CLOUD_PROVIDER" app={app} />{provider && <KeyField provider={provider} app={app} />}{Object.keys(LIMITS).map((k) => <SettingRow key={k} id={k} app={app} />)}</>}
+    {now === "cloud" && <>{provider && <KeyField provider={provider} app={app} />}{Object.keys(LIMITS).map((k) => <SettingRow key={k} id={k} app={app} />)}<SettingRow id="SKY_CLOUD_PROVIDER" app={app} /></>}
   </>
 }
 

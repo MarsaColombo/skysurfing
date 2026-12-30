@@ -14,11 +14,12 @@ const rows: Audit[] = kase === "empty" ? [] : [
   { ts: ago(60 * 26), input: "voice", text: "on mange à quelle heure", path: "ignored", ok: true, t: {}, steps: [] },
 ]
 const paid = kase === "paid" || kase === "trouble"
-const settings: Record<string, string> = { SKY_LOCALE: q.get("lang") === "en" ? "en-US" : "fr-FR", SKY_MODE: "ptt", SKY_INTELLIGENCE_MODE: paid ? "balanced" : q.has("welcome") ? "" : "native", ...(paid ? { SKY_CLOUD_PROVIDER: "anthropic", SKY_BUDGET_TASK_USD: "0.10", SKY_BUDGET_DAY_USD: "1", SKY_BUDGET_MONTH_USD: "10" } : {}) }
+const settings: Record<string, string> = { SKY_LOCALE: q.get("lang") === "en" ? "en-US" : q.get("lang") ?? "fr-FR", SKY_MODE: "ptt", SKY_INTELLIGENCE_MODE: paid ? "balanced" : q.has("welcome") ? "" : "native", ...(paid ? { SKY_CLOUD_PROVIDER: "anthropic", SKY_BUDGET_TASK_USD: "0.10", SKY_BUDGET_DAY_USD: "1", SKY_BUDGET_MONTH_USD: "10" } : {}) }
 const permissions: Record<string, string> = kase === "trouble" ? { accessibility: "unasked", microphone: "denied", speech: "granted", screen: "unasked", apps: "denied", appsLeft: "Notes, Calendrier, Contacts, Musique, Google Chrome", files: "unasked", bluetooth: "unasked" }
   : q.has("welcome") && q.get("welcome") !== "print" ? { accessibility: "granted", microphone: "unasked", speech: "unasked", screen: "unasked", apps: "unasked", files: "unasked", bluetooth: "unasked" } : { accessibility: "granted", microphone: "granted", speech: "granted", screen: "unasked", apps: "granted", files: "granted", bluetooth: "unasked" }
 const keys = new Set(kase === "paid" ? ["anthropic"] : [])
-const P = (id: string, label: string, local: boolean, keyUrl?: string, suggested?: object) => ({ id, label, local, keyRequired: !local, keyUrl, key: keys.has(id), suggested })
+const P = (id: string, label: string, local: boolean, keyUrl?: string, suggested?: object) => ({ id, label, local, keyRequired: !local, keyUrl, key: keys.has(id) || (id === "anthropic" && signed), signedIn: id === "anthropic" && signed, suggested })
+let signed = false
 const accounts = [{ profile: "Claude", name: "Claude", connected: true, here: true }, { profile: "Claude-2", name: "Claude Pro", connected: false, here: false }, { profile: "Claude-Admin", name: "Claude Admin", connected: true, here: false }]
 const voice = { ear: true, print: kase === "paid" }
 const kept: Kept = kase === "empty" ? { phrases: {}, memory: "", workspaces: [], recipes: [] } : {
@@ -28,7 +29,7 @@ const kept: Kept = kase === "empty" ? { phrases: {}, memory: "", workspaces: [],
 }
 let reads = 0
 const state = (): Backstage => ({
-  providers: [P("anthropic", "Claude", false, "https://platform.claude.com/settings/keys", { fast: "claude-haiku-5-5", smart: "claude-sonnet-5-5" }), P("openai", "OpenAI", false, "https://platform.openai.com/api-keys", { fast: "gpt-6-luna", smart: "gpt-6.1-terra" }), P("gemini", "Google Gemini", false, "https://aistudio.google.com/apikey"), P("deepseek", "DeepSeek", false, "https://platform.deepseek.com/api_keys"), P("openrouter", "OpenRouter", false, "https://openrouter.ai/settings/keys"), P("groq", "Groq", false, "https://console.groq.com/keys"), P("ollama", "Ollama", true), P("lmstudio", "LM Studio", true), P("custom", "Custom", false)],
+  providers: [P("anthropic", "Claude", false, "https://platform.claude.com/keys/api-keys", { fast: "claude-haiku-5-5", smart: "claude-sonnet-5-5" }), P("openai", "OpenAI", false, "https://platform.openai.com/api-keys", { fast: "gpt-6-luna", smart: "gpt-6.1-terra" }), P("gemini", "Google Gemini", false, "https://aistudio.google.com/apikey"), P("deepseek", "DeepSeek", false, "https://platform.deepseek.com/api_keys"), P("openrouter", "OpenRouter", false, "https://openrouter.ai/settings/keys"), P("groq", "Groq", false, "https://console.groq.com/keys"), P("ollama", "Ollama", true), P("lmstudio", "LM Studio", true), P("custom", "Custom", false)],
   spending: kase === "trouble" ? { day: 1.02, month: 4.2, unknown: 1 } : { day: paid ? 0.034 : 0, month: paid ? 1.27 : 0, unknown: 0 },
   claude: { app: true, accounts }, chatgpt: { found: true, connected: false },
   ollama: { installed: kase !== "empty", running: kase !== "empty" && kase !== "trouble", models: kase === "empty" ? [] : [{ id: "qwen3:1.7b", bytes: 1.4e9, vision: false, ok: true }], suggested: "qwen3:4b" },
@@ -44,7 +45,7 @@ export function demo(action: string, p: Record<string, unknown>, emit: (name: st
   }
   switch (action) {
     case "hello":
-      later(0, "mac", { whisperEngine: true, whisperModel: false, version: "0.3.0", language: "fr-FR" }); later(0, "settings", settings); later(0, "permissions", permissions)
+      later(0, "mac", { whisperEngine: true, whisperModel: false, version: "0.3.0", language: "fr-FR", speech: "ar-SA ca-ES de-DE en-GB en-US es-419 es-ES fr-CA fr-FR hi-IN hi-Latn it-IT ja-JP ko-KR pt-BR ru-RU tr-TR vi-VN yue-CN zh-CN".split(" ") }); later(50, "heardHere", { locales: ["en-US", "fr-FR", "ko-KR"] }); later(0, "settings", settings); later(0, "permissions", permissions)
       later(0, "welcome", { done: !q.has("welcome"), step: q.get("welcome") ?? "" })
       if (kase === "trouble") later(0, "engine", { state: "failed", error: "Orchestrator stopped (status 1)." }); else if (!q.has("welcome")) later(0, "engine", { state: "ready" })
       if (q.has("view")) later(0, "navigate", { section: q.get("view"), page: q.get("page") })
@@ -87,6 +88,8 @@ export function demo(action: string, p: Record<string, unknown>, emit: (name: st
       if (p.op === "clearHistory") { rows.length = 0; return void done({}) }
       if (p.op === "models") return void done({ models: [{ id: "claude-haiku-5-5", vision: true }, { id: "claude-sonnet-5-6", vision: true }] })
       if (p.op === "setKey") { if (String(args.key).length < 12) return void done({ ok: false, error: "refused" }); keys.add(String(args.provider)); return void done({ stored: args.provider !== "anthropic" }) }
+      if (p.op === "signIn") return void window.setTimeout(() => { signed = true; done({}) }, 2500)
+      if (p.op === "signOut") { signed = false; return void done({}) }
       if (p.op === "deleteKey") { keys.delete(String(args.provider)); return void done({}) }
       if (p.op === "connect" && args.target === "claude") { const a = accounts.find((x) => x.profile === args.profile)!; a.connected = a.here = !args.remove }
       return void done({})

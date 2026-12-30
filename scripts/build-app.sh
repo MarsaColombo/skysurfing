@@ -39,6 +39,11 @@ WHISPER_SHA256="7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445
 MERMAID_VERSION="13.0.0"
 MERMAID_SHA256="b53f1c4cf2da9c6c17fc1f09c47e5468a53df95b946bf971de53fcd675e0400f"
 
+# Anthropic's own command, for signing in to Claude in the browser. Apache-2.0, signed and notarized by Anthropic.
+# https://github.com/anthropics/anthropic-cli/releases/tag/v2.24.0
+ANT_VERSION="2.24.0"
+ANT_SHA256="9785e3d9d694f4ad8761b438eaef9340d7f7a9aeaed62093cd120599ba0e36fe"
+
 DIST="$ROOT/dist"
 WORK="$DIST/.app-build"
 DOWNLOADS="$WORK/downloads"
@@ -134,6 +139,14 @@ chmod 0755 "$RESOURCES/node/bin/node"
   echo "Bundled Node version check failed" >&2
   exit 1
 }
+
+echo "==> Staging Anthropic's ant v$ANT_VERSION"
+ANT_ARCHIVE="$DOWNLOADS/ant-$ANT_VERSION.zip"
+download \
+  "https://github.com/anthropics/anthropic-cli/releases/download/v$ANT_VERSION/ant_${ANT_VERSION}_macos_arm64.zip" \
+  "$ANT_ARCHIVE" "$ANT_SHA256"
+mkdir -p "$RESOURCES/ant"
+unzip -qoj "$ANT_ARCHIVE" ant LICENSE -d "$RESOURCES/ant"
 
 echo "==> Installing production orchestrator dependencies for darwin-arm64"
 cp package.json package-lock.json "$ORCHESTRATOR/"

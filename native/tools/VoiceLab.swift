@@ -44,6 +44,7 @@ let longWords = 6 // from this many words on, a sentence often goes on after a b
 var marginDb: Float = 10
 var minPeakDb: Float = -35, minSpeechMs = 300, fastMs = 350
 var asr = true, sampling = false
+var server = false // --server 1: a language with no model on this Mac may be written down by Apple's servers; only the sentences found, never the silence
 do {
     var a = Array(CommandLine.arguments.dropFirst())
     while !a.isEmpty {
@@ -59,6 +60,7 @@ do {
         case "--incomplete": incompleteMs = Int(v) ?? incompleteMs
         case "--max": maxMs = Int(v) ?? maxMs
         case "--sample": sampling = v == "1"
+        case "--server": server = v == "1"
         case "--margin": marginDb = Float(v) ?? marginDb
         case "--min-peak": minPeakDb = Float(v) ?? minPeakDb
         case "--no-asr": asr = false; if !v.isEmpty { a.insert(v, at: 0) } // voice detection only, no recognition
@@ -98,7 +100,7 @@ func writeWav(_ samples: [Float], _ path: String) {
     if let f = try? AVAudioFile(forWriting: URL(fileURLWithPath: path), settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false) { try? f.write(from: buffer(samples[...])) }
 }
 func recogniser(_ id: String) -> SFSpeechRecognizer? {
-    guard let r = SFSpeechRecognizer(locale: Locale(identifier: id)), r.isAvailable, r.supportsOnDeviceRecognition else { return nil }
+    guard let r = SFSpeechRecognizer(locale: Locale(identifier: id)), r.isAvailable, r.supportsOnDeviceRecognition || server else { return nil }
     return r
 }
 
@@ -162,7 +164,7 @@ final class Lab {
         box = Box()
         if let r = primary {
             let req = SFSpeechAudioBufferRecognitionRequest()
-            req.requiresOnDeviceRecognition = true; req.shouldReportPartialResults = true; req.addsPunctuation = false
+            req.requiresOnDeviceRecognition = r.supportsOnDeviceRecognition; req.shouldReportPartialResults = true; req.addsPunctuation = false
             req.taskHint = .dictation; req.contextualStrings = hints
             let b = box
             task = r.recognitionTask(with: req) { res, err in
@@ -205,7 +207,7 @@ final class Lab {
                 if id == locales.first && !livePartial.isEmpty { results[id] = ["text": livePartial, "ms": liveMs]; continue }
                 guard let r = recogniser(id) else { results[id] = ["text": "", "ms": -1, "error": "no on-device model"]; continue }
                 let req = SFSpeechURLRecognitionRequest(url: URL(fileURLWithPath: path))
-                req.requiresOnDeviceRecognition = true; req.addsPunctuation = false; req.taskHint = .dictation; req.contextualStrings = hints
+                req.requiresOnDeviceRecognition = r.supportsOnDeviceRecognition; req.addsPunctuation = false; req.taskHint = .dictation; req.contextualStrings = hints
                 let done = DispatchSemaphore(value: 0), t0 = now(), heard = Box()
                 var failed = 0
                 r.recognitionTask(with: req) { res, err in

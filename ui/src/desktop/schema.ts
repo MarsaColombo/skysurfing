@@ -31,11 +31,16 @@ export const SECTIONS: { id: Section | "permissions" | "accounts" | "app"; label
   { id: "app", label: x("Application", "Application"), help: x("Relancer l'accueil, ouvrir les journaux, d'où vient SkySurfing.", "Replay the welcome, open the logs, where SkySurfing comes from."), words: "à propos about version licence license skysurfing journal log moteur engine" },
 ]
 
-export const LOCALES = [
-  ["fr-FR", "Français"], ["fr-CA", "Français (Canada)"], ["fr-BE", "Français (Belgique)"], ["fr-CH", "Français (Suisse)"], ["en-US", "English (US)"], ["en-GB", "English (UK)"],
-  ["es-ES", "Español"], ["pt-PT", "Português"], ["pt-BR", "Português (Brasil)"], ["it-IT", "Italiano"], ["de-DE", "Deutsch"], ["nl-NL", "Nederlands"],
-  ["ar-SA", "العربية"], ["hi-IN", "हिन्दी"], ["ja-JP", "日本語"], ["ko-KR", "한국어"], ["zh-CN", "中文（简体）"],
-] as const
+// What macOS can hear, sent by Swift. Each language is named in itself; French and English come first: their orders need no model.
+export let LOCALES: [string, string][] = [["fr-FR", "Français (France)"], ["en-US", "English (United States)"]]
+export function offerLocales(heard: string[]) {
+  const name = (id: string) => { const n = new Intl.DisplayNames(id, { type: "language", languageDisplay: "standard" }).of(id) ?? id; return n.charAt(0).toLocaleUpperCase(id) + n.slice(1) }
+  const rank = (id: string) => (id.startsWith("fr") ? 0 : id.startsWith("en") ? 1 : 2)
+  LOCALES = heard.map((id) => id.replace("_", "-")).filter((id) => /^[a-z]{2,3}-([A-Z]{2}|\d{3})$/.test(id)).map((id): [string, string] => [id, name(id)])
+    .sort(([a, x], [b, y]) => rank(a) - rank(b) || x.localeCompare(y))
+  SETTINGS.find((s) => s.key === "SKY_LOCALE")!.options = LOCALES.map(([v, l]) => ({ v, label: same(l) }))
+}
+export const instant = (locale: string) => /^(fr|en)/.test(locale)
 export const PTT_KEYS: Record<string, Text> = { "61": x("Option droite", "Right Option"), "54": x("Commande droite", "Right Command"), "62": x("Contrôle droite", "Right Control"), "63": same("Fn") }
 
 const cloud = (get: (k: string) => string) => !["native", "local"].includes(get("SKY_INTELLIGENCE_MODE"))
@@ -49,7 +54,7 @@ const dollars = { kind: "usd" as const, section: "spending" as const, def: "", u
 export const SETTINGS: Setting[] = [
   // ---------- voice ----------
   { key: "SKY_LOCALE", section: "voice", kind: "choice", def: "en-US", label: x("Ta langue", "Your language"), words: "langage français anglais accent locale",
-    help: x("La langue que tu parles. La fenêtre et ses réponses la suivent.", "The language you speak. The window and its answers follow it."), options: LOCALES.map(([v, l]) => ({ v, label: same(l) })) },
+    help: x("La langue que tu parles, et celle de ses réponses. En français et en anglais, les ordres courants sont immédiats et gratuits ; dans les autres langues, Claude ou ton modèle les comprend.", "The language you speak, and the one it answers in. In French and English, everyday orders are instant and free; in other languages, Claude or your model understands them."), options: LOCALES.map(([v, l]) => ({ v, label: same(l) })) },
   { key: "SKY_MODE", section: "voice", kind: "choice", def: "ptt", label: x("Quand il t'écoute", "When it listens"), words: "mains libres mot d'appel sky skysurfing réveil micro push to talk",
     help: x("Sur une touche, sur son nom, ou tout le temps.", "On a key, on its name, or all the time."), options: [
       { v: "ptt", label: x("Quand je tiens une touche", "While I hold a key"), help: x("Le micro ne sert que pendant que tu appuies.", "The microphone is used only while you press.") },

@@ -28,7 +28,7 @@ export const api = (op: string, args: Record<string, unknown> = {}) => new Promi
   const id = ++count
   waiting.set(id, resolve)
   send("api", { id, op, args })
-  window.setTimeout(() => { if (waiting.delete(id)) resolve({ ok: false, error: "timeout" }) }, 60_000)
+  window.setTimeout(() => { if (waiting.delete(id)) resolve({ ok: false, error: "timeout" }) }, op === "signIn" ? 340_000 : 60_000)
 })
 
 // Events that came before the page was ready wait in Swift's queue, which it empties once receive exists.

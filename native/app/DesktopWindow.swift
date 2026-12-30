@@ -121,7 +121,13 @@ final class DesktopWindow: NSObject, WKScriptMessageHandler, WKNavigationDelegat
             "whisperModel": FileManager.default.fileExists(atPath: AppPaths.support.appendingPathComponent("models/ggml-small-q5_1.bin").path),
             "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             "language": Locale.preferredLanguages.first ?? "en",
+            "speech": SFSpeechRecognizer.supportedLocales().map(\.identifier).sorted(),
         ])
+        // Which languages have their model on this Mac: asking takes a moment. For the others, Apple writes the words down.
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let here = SFSpeechRecognizer.supportedLocales().filter { SFSpeechRecognizer(locale: $0)?.supportsOnDeviceRecognition == true }.map { $0.identifier.replacingOccurrences(of: "_", with: "-") }
+            DispatchQueue.main.async { self?.receive("heardHere", data: ["locales": here]) }
+        }
         sendPermissions(always: true)
         // macOS sends nothing when a switch is flipped in System Settings: look while the window is open.
         permissionTimer?.invalidate()

@@ -12,7 +12,7 @@ How you talk to it, and how it answers.
 
 | Setting | What it changes | Default | Internal name |
 | --- | --- | --- | --- |
-| Your language | The language you speak. The window and its answers follow it. | English (US) | `SKY_LOCALE` |
+| Your language | The language you speak, and the one it answers in. In French and English, everyday orders are instant and free; in other languages, Claude or your model understands them. | English (United States) | `SKY_LOCALE` |
 | When it listens | On a key, on its name, or all the time. | While I hold a key | `SKY_MODE` |
 | The talk key | Hold it while you talk, let go to send. | Right Option | `SKY_PTT_KEYCODE` |
 | Answer out loud | It says its answers with your Mac's voice; nothing is sent. | off | `SKY_SPEAK` |

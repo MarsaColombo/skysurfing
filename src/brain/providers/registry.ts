@@ -41,7 +41,7 @@ export const PROVIDERS: Record<ProviderId, ProviderDef> = {
   anthropic: {
     id: "anthropic", label: "Claude", kind: "anthropic", keyEnv: "ANTHROPIC_API_KEY", keyRequired: true,
     baseUrl: () => env("SKY_ANTHROPIC_URL", "https://api.anthropic.com"),
-    keyUrl: "https://platform.claude.com/settings/keys", docsUrl: "https://docs.claude.com/en/api/messages",
+    keyUrl: "https://platform.claude.com/keys/api-keys", docsUrl: "https://docs.claude.com/en/api/messages",
     suggested: { fast: "claude-haiku-5-5", smart: "claude-sonnet-5-5", vision: "claude-sonnet-5-5" }, quirks: {},
     blurb: "Anthropic's API, through the Claude Agent SDK. Pay per use.",
   },

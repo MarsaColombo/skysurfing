@@ -155,8 +155,8 @@ function alignment(heard: string[], want: string[]): number {
 // Near-miss words fixed against SkySurfing's commands, keeping the heard word for {app} and the closest number for {n}.
 export function correct(raw: string): { text: string; from?: string } {
   const text = clean(raw);
-  // The near misses below are English: "quitte la conversation" must not become "quit la conversation".
-  if ((process.env.SKY_LOCALE ?? "").startsWith("fr")) return { text };
+  // The near misses below are English: "quitte la conversation" must not become "quit la conversation", nor "cierra" anything else.
+  if (!(process.env.SKY_LOCALE ?? "en").startsWith("en")) return { text };
   if (understood(intentOf(text))) return { text };
   const heard = wordsOf(text);
   if (heard.length < 1 || heard.length > 8) return { text };

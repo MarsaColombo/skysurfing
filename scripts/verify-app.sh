@@ -36,6 +36,8 @@ required_files=(
   "Contents/Resources/native/canvas.html"
   "Contents/Resources/native/mermaid.min.js"
   "Contents/Resources/node/bin/node"
+  "Contents/Resources/ant/ant"
+  "Contents/Resources/ant/LICENSE"
   "Contents/Resources/orchestrator/src/main.ts"
   "Contents/Resources/orchestrator/package.json"
   "Contents/Resources/orchestrator/package-lock.json"

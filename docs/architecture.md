@@ -100,7 +100,7 @@ A local candidate that is skipped or fails never turns into a paid request silen
 - The socket belongs to the user (0600, in a 0700 folder), and the app hangs up on any process other than the engine it started.
 - Its windows load only the pages shipped with it: no navigation, and a content policy that refuses the network.
 - The app is signed with the hardened runtime: another program can't load code into the one that holds the microphone and Accessibility permissions.
-- API keys live in the Keychain and reach the engine through its environment, never through a file, an argument or a log.
+- API keys live in the Keychain and reach the engine through its environment, never through a file, an argument or a log. The Claude sign-in is the exception: Anthropic's tool keeps it in a folder of the app's own.
 - `test/contracts.test.ts` checks the names that Swift, the pages and the engine must share.
 
 ## Safety invariants

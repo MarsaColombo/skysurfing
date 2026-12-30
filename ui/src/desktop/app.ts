@@ -4,7 +4,7 @@ import type { Mood } from "../surfer"
 import { api, listen, send } from "./bridge"
 import { isFrench, setLanguage, t } from "./i18n"
 import { issues, type Fix } from "./issues"
-import { DEFAULTS, LOCALES, type Section } from "./schema"
+import { DEFAULTS, LOCALES, offerLocales, type Section } from "./schema"
 import type { Audit, Backstage, Engine, Kept, Mac, Permissions, Values, ViewName, Welcome } from "./types"
 
 export type SettingsPage = Section | "permissions" | "accounts" | "app"
@@ -53,7 +53,8 @@ export function useApp() {
     const stop = listen((name, d) => {
       switch (name) {
         case "settings": { const v = Object.fromEntries(Object.entries(d).map(([k, x]) => [k, String(x ?? "")])); now.current.values = v; language(); setValues(v); break }
-        case "mac": now.current.mac = d as Mac; language(); setMac(d as Mac); break
+        case "mac": now.current.mac = d as Mac; if ((d as Mac).speech?.length) offerLocales((d as Mac).speech!); language(); setMac(d as Mac); break
+        case "heardHere": setMac((m) => m && { ...m, heardHere: d.locales as string[] }); break
         case "permissions": {
           const p = d as Permissions, old = now.current.permissions
           // It started without ears: it can listen only once started again.
@@ -141,6 +142,18 @@ export function useApp() {
         send("micTest", { on: false }); setWelcome((w) => ({ step: "", ...w, done: true })); send("welcome", { done: true, step: "" }); setView("Home")
         if (now.current.engine === "off" || now.current.engine === "failed") send("startEngine")
       },
+      // Claude without a key, in the browser. null when it works, else what to do.
+      async signIn(): Promise<string | null> {
+        const a = await api("signIn")
+        await refresh()
+        if (a.ok) { if (now.current.engine === "ready") setStale(true); return null }
+        switch (a.error) {
+          case "missing": return t("Cette version de l'app n'a pas l'outil de connexion. Utilise une clé.", "This copy of the app doesn't have the sign-in tool. Use a key.")
+          case "unreachable": return t("Tu es connecté, mais Claude ne répond pas. Vérifie ta connexion et ton crédit sur la Console Claude.", "You are signed in, but Claude doesn't answer. Check your connection and your credit in the Claude Console.")
+          default: return t("La connexion n'a pas été terminée dans le navigateur. Réessaie.", "The sign-in wasn't finished in the browser. Try again.")
+        }
+      },
+      async signOut() { const a = await api("signOut"); await refresh(); say(a.ok ? t("Déconnecté de Claude", "Signed out of Claude") : t("La déconnexion a échoué. Réessaie.", "Signing out failed. Try again."), !a.ok) },
       // null when the key is checked and in the Keychain, else what to do.
       async setKey(provider: string, key: string): Promise<string | null> {
         const a = await api("setKey", { provider, key })

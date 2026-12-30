@@ -1,5 +1,15 @@
 # Troubleshooting
 
+## The installation stopped
+
+It shows the end of its log; the whole of it is in `~/Library/Logs/SkySurfing/install.log`. Your current app is left as it was. Run the command again once the cause is gone: it needs the network, a few gigabytes free, and SkySurfing closed.
+
+## It doesn't hear my language
+
+- Settings, Voice, Your language: pick the one you speak.
+- With no on-device model for that language, Apple writes your voice down on its servers. Without Claude or another online model, SkySurfing keeps everything on the Mac and can't listen. Add the language in System Settings, Keyboard, Dictation.
+- Say "Sky" with a short pause after it, or hold the key instead.
+
 Start with `skysurfing doctor` (or `npm run skysurfing -- doctor`). It checks macOS, Node, the native helper, the mode and which model each kind of task would use, each provider's key and connection, installed Ollama models, limits, memory and disk, and whether the ChatGPT and Claude apps are connected.
 
 ## SkySurfing starts but says "No model set up"
@@ -26,6 +36,7 @@ Native commands work without a model. For everything else:
 
 | Message | Fix |
 | --- | --- |
+| `Claude isn't connected` | Settings, Brain, Sign in with Claude. The sign-in opens in your browser and needs a Claude Console account with credits; a Claude subscription is a separate thing. |
 | `no API key (skysurfing keys set …)` | Add the key. SkySurfing checks it against the provider's model list first, which costs nothing. |
 | `… returned 401` | The key is wrong, expired or for another project. `skysurfing keys set <provider>` replaces it. |
 | `… returned 404` | The model name doesn't exist for your account. `skysurfing models <provider>` lists the ones it does. |
@@ -70,7 +81,7 @@ happened, so it doesn't repeat it: check the screen, then restart SkySurfing. `n
 
 ## Node version
 
-SkySurfing needs Node 24.2 or newer (`skysurfing doctor` checks). With an older Node the MCP server for ChatGPT and Claude
+The app brings its own Node. From a copy of the project, SkySurfing needs Node 24.2 or newer (`skysurfing doctor` checks). With an older Node the MCP server for ChatGPT and Claude
 exits without starting.
 
 ## Reports

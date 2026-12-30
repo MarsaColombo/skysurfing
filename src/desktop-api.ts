@@ -18,6 +18,7 @@ import { eligible, looksNonChat, recommend } from "./brain/providers/capabilitie
 import { getProvider } from "./brain/providers/index.ts";
 import { deleteKey, keyAccount, plausibleKey, saveKey, SERVICE } from "./brain/providers/keys.ts";
 import { ollamaInstalled } from "./brain/providers/ollama.ts";
+import { signedIn, signIn, signOut } from "./brain/providers/claude-login.ts";
 import { isLocalProvider, PROVIDER_IDS, PROVIDERS } from "./brain/providers/registry.ts";
 import type { ProviderId } from "./brain/providers/types.ts";
 import { spent, startOfDay, startOfMonth } from "./brain/providers/usage.ts";
@@ -46,7 +47,7 @@ const ops: Record<string, (args: Record<string, unknown>) => unknown> = {
     const name = (profile: string) => Object.entries(named).find(([dir]) => path.basename(dir) === profile)?.[1];
     const apps = detect(), day = spent(startOfDay()), month = spent(startOfMonth());
     return {
-      providers: PROVIDER_IDS.map((id) => ({ id, label: PROVIDERS[id].label, local: isLocalProvider(id), keyRequired: PROVIDERS[id].keyRequired, keyUrl: PROVIDERS[id].keyUrl, key: !!PROVIDERS[id].keyEnv && keyStored(id), suggested: PROVIDERS[id].suggested })),
+      providers: PROVIDER_IDS.map((id) => ({ id, label: PROVIDERS[id].label, local: isLocalProvider(id), keyRequired: PROVIDERS[id].keyRequired, keyUrl: PROVIDERS[id].keyUrl, signedIn: id === "anthropic" && signedIn(), key: (id === "anthropic" && signedIn()) || (!!PROVIDERS[id].keyEnv && keyStored(id)), suggested: PROVIDERS[id].suggested })),
       spending: { day: day.usd, month: month.usd, unknown: month.unknown },
       claude: { app: !!apps.claude.app, accounts: claudeProfiles().map((p) => ({ profile: p, name: name(p) ?? (p === "Claude" ? "Claude" : p.replace(/^Claude-/, "Claude ")), connected: claudeConnected(p), here: claudeConnectedHere(p) })) },
       chatgpt: { found: !!(apps.chatgpt.app || apps.chatgpt.codex), connected: apps.chatgpt.connected },
@@ -78,6 +79,13 @@ const ops: Record<string, (args: Record<string, unknown>) => unknown> = {
     delete process.env.SKY_KEYCHAIN; // listing a cloud account's models needs its key
     return { models: (await p.listModels()).filter((m) => !m.capabilities.embeddingOnly && !looksNonChat(m.id)).map((m) => ({ id: m.id, vision: m.capabilities.vision === true })).slice(0, 300) };
   },
+  // Claude without a key: the browser opens, the user approves. Then one free request says whether it really works.
+  async signIn() {
+    const how = await signIn();
+    if (how !== "ok") return { ok: false, error: how };
+    return (await getProvider("anthropic").health()).ok ? {} : { ok: false, error: "unreachable" };
+  },
+  async signOut() { await signOut(); return { ok: !signedIn() }; },
   // Checked against the provider's model list, which is free, then stored. Claude's key is stored by the app itself
   // (stored: false), so that macOS lets the app read it back without asking.
   async setKey(args) {

@@ -1,12 +1,13 @@
 // SkySurfing's voice: short spoken replies (macOS `say`, on this Mac), and the name that wakes it in hands-free mode.
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { NAME, WAKE } from "../commands/french.ts";
+import { NAME_ELSEWHERE, otherLanguage } from "../commands/languages.ts";
 
 const FR = () => (process.env.SKY_LOCALE ?? "").startsWith("fr");
 
 // What follows its name (french.ts has the spellings), or null when the sentence isn't for it.
 export function wakeCommand(text: string): string | null {
-  const m = text.match(WAKE);
+  const m = text.match(WAKE) ?? (otherLanguage() ? text.match(NAME_ELSEWHERE) : null);
   return m ? text.slice(m[0].length) : null;
 }
 
@@ -19,25 +20,27 @@ export function withName(heard: string, live: string): string {
   return `Sky, ${at >= 0 ? said.slice(at).join(" ") : heard.replace(/^(?:[^\s,]+ ){0,3}[^\s,]+,\s*|^(?:sk|scai|esq)\S*\s*/i, "")}`;
 }
 
-// The most natural French voice installed, from `say -v ?`: Premium, then Enhanced (macOS translates that word), then
-// Thomas, the basic one every Mac has. "Flo (Français (France))" is a basic voice too, despite its parentheses.
-export function bestVoice(list: string): string {
-  const better = list.split("\n").map((l) => l.match(/^(.+?)\s+fr_FR\s+#/)?.[1] ?? "").filter((n) => /\(/.test(n) && !/\((fran[cç]ais|french)/i.test(n));
-  return better.find((n) => /premium/i.test(n)) ?? better[0] ?? "Thomas";
+// The most natural voice installed for their language, from `say -v ?`: Premium, then Enhanced (macOS translates that word),
+// then the basic one every Mac has (Thomas in French). "Flo (Français (France))" is a basic voice too, despite its parentheses.
+export function bestVoice(list: string, tag = "fr_FR"): string {
+  const all = list.split("\n").map((l) => l.match(/^(.+?)\s+([a-z]{2,3}_\w+)\s+#/)).filter((m) => m && !/\(.*\(/.test(m[1])) as RegExpMatchArray[];
+  const near = all.filter((m) => m[2] === tag), mine = (near.length ? near : all.filter((m) => m[2].split("_")[0] === tag.split("_")[0])).map((m) => m[1]), better = mine.filter((n) => /\(/.test(n));
+  return better.find((n) => /premium/i.test(n)) ?? better[0] ?? (tag === "fr_FR" ? "Thomas" : mine[0] ?? "");
 }
-// The French voice picked in System Settings wins, except the compact one every Mac starts with. A Siri voice, the most natural, is never in
+// The voice picked in System Settings wins, except the compact one every Mac starts with. A Siri voice, the most natural, is never in
 // `say -v ?`: it only speaks as the system voice, so `say` gets no name then.
-export const systemVoiceIsChosen = (selections: string) => {
-  const id = selections.match(/boundLanguage = "?fr\b[^}]*?voiceId = "?([^";\s]+)/)?.[1];
+export const systemVoiceIsChosen = (selections: string, language = "fr") => {
+  const id = selections.match(new RegExp(`boundLanguage = "?${language}\\b[^}]*?voiceId = "?([^";\\s]+)`))?.[1];
   return !!id && !/compact/i.test(id);
 };
-let voice = "Thomas"; // "" is the system voice
+const EN = () => /^en/i.test(process.env.SKY_LOCALE || "en"), TAG = () => (FR() ? "fr_FR" : (process.env.SKY_LOCALE ?? "").replace("-", "_"));
+let voice = FR() ? "Thomas" : ""; // "" is the system voice
 // Looked up at the start and after each reply, so a voice downloaded meanwhile is used without a restart.
 const findVoice = () => {
-  if (!FR() || process.env.SKY_SPEAK !== "1") return;
+  if (EN() || process.env.SKY_SPEAK !== "1") return;
   execFile("/usr/bin/defaults", ["read", "com.apple.Accessibility", "SpokenContentDefaultVoiceSelectionsByLanguage"], (e, chosen) => {
-    if (!e && systemVoiceIsChosen(chosen)) { voice = ""; return; }
-    execFile("/usr/bin/say", ["-v", "?"], (e, out) => { if (!e) voice = bestVoice(out); }).unref();
+    if (!e && systemVoiceIsChosen(chosen, TAG().split("_")[0])) { voice = ""; return; }
+    execFile("/usr/bin/say", ["-v", "?"], (e, out) => { if (!e) voice = bestVoice(out, TAG()); }).unref();
   }).unref();
 };
 findVoice();
@@ -69,12 +72,13 @@ export const inEnglish = (t: string) => {
   const w = t.toLowerCase().match(/[\p{L}']+/gu) ?? [], n = (l: RegExp) => w.filter((x) => l.test(x)).length;
   return n(/^(the|is|it|it's|i|i'm|you|your|and|to|of|for|with|that|this|done|what|not|don't|have|has|my|are)$/) > n(/^(le|la|les|un|une|des|du|de|est|c'est|je|j'ai|tu|ton|ta|tes|et|à|dans|pour|avec|que|qui|pas|il|elle|sur|l'.+|d'.+)$/);
 };
+const OURS = /^(?:Done\.|Okay, |Sorry, |Yes\?)/; // in the other languages, only its own few fixed replies are English
 export function speak(text: string) {
   if (process.env.SKY_SPEAK !== "1") return;
   const words = text.replace(/\[\[|\]\]|[*_`#]/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim().slice(0, 400);
   if (!words) return;
   hush(); cut = "";
-  const p = spawn("/usr/bin/say", [...(FR() && inEnglish(words) ? ["-v", "Samantha"] : FR() && voice ? ["-v", voice] : []), "-f", "-"], { stdio: ["pipe", "ignore", "ignore"] });
+  const p = spawn("/usr/bin/say", [...(!EN() && (FR() ? inEnglish(words) : OURS.test(words)) ? ["-v", "Samantha"] : !EN() && voice ? ["-v", voice] : []), "-f", "-"], { stdio: ["pipe", "ignore", "ignore"] });
   talking = p; said = words; endedAt = Infinity;
   onSpeaking(words);
   const done = () => { if (talking === p) { talking = null; endedAt = Date.now() + 400; onSpeaking(null); } findVoice(); }; // the speaker's tail

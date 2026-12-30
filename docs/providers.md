@@ -10,6 +10,7 @@ Run `npm run setup` to choose, or change one setting at a time with the `skysurf
 | --- | --- | --- |
 | Nothing | Native commands only: tabs, apps, links, find, zoom, scroll, windows | Free |
 | An 8 GB or larger Apple Silicon Mac | Ollama or LM Studio with a small local model | Free; nothing leaves the Mac |
+| A Claude Console account | In the app, **Sign in with Claude**: approve in the browser, no key to create | Pay per use, billed to your Console organization, within your limits |
 | An API key | Claude, OpenAI, Gemini, DeepSeek, OpenRouter, Groq or any OpenAI-compatible endpoint | Pay per use, within your limits |
 | The ChatGPT desktop app or Codex | `skysurfing connect chatgpt`, then ask ChatGPT to do things on your Mac | Your ChatGPT plan |
 | The Claude app | `skysurfing connect claude`, then ask Claude | Your Claude plan |

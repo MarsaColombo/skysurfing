@@ -214,7 +214,7 @@ final class AppShell: NSObject, NSApplicationDelegate {
             do {
                 try process.run()
                 let limit = DispatchWorkItem { if process.isRunning { process.terminate() } }
-                DispatchQueue.global().asyncAfter(deadline: .now() + 45, execute: limit)
+                DispatchQueue.global().asyncAfter(deadline: .now() + (request["op"] as? String == "signIn" ? 330 : 45), execute: limit) // the user is in the browser
                 try? stdin.fileHandleForWriting.write(contentsOf: input)
                 try? stdin.fileHandleForWriting.close()
                 let data = stdout.fileHandleForReading.readDataToEndOfFile()

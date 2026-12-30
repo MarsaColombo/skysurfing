@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { PROVIDERS, PROVIDER_IDS, isLocalProvider, isLocalTarget } from "./brain/providers/registry.ts";
 import { getProvider } from "./brain/providers/index.ts";
-import { hasKey, keySource, saveKey, deleteKey, plausibleKey } from "./brain/providers/keys.ts";
+import { hasAccess, keySource, saveKey, deleteKey, plausibleKey } from "./brain/providers/keys.ts";
 import { eligible, recommend, saveProbe } from "./brain/providers/capabilities.ts";
 import { readLedger, spent, startOfDay, startOfMonth, limits, priceFor, canSpend, worstCase, costOf, recordUsage } from "./brain/providers/usage.ts";
 import { MODES, type Tier } from "./brain/providers/router.ts";
@@ -59,7 +59,7 @@ export async function providers(check = true) {
 
 async function listFor(id: ProviderId): Promise<ModelInfo[] | string> {
   const def = PROVIDERS[id];
-  if (def.keyRequired && !hasKey(id)) return `no key: skysurfing keys set ${id}`;
+  if (def.keyRequired && !hasAccess(id)) return `no key: skysurfing keys set ${id}`;
   const p = getProvider(id);
   const h = await p.health();
   if (!h.ok) return h.reason ?? "not reachable";
@@ -67,7 +67,7 @@ async function listFor(id: ProviderId): Promise<ModelInfo[] | string> {
 }
 
 export async function models(id?: ProviderId, opts: { all?: boolean } = {}) {
-  const ids = id ? [id] : PROVIDER_IDS.filter((p) => isLocalProvider(p) || hasKey(p));
+  const ids = id ? [id] : PROVIDER_IDS.filter((p) => isLocalProvider(p) || hasAccess(p));
   for (const p of ids) {
     const r = await listFor(p);
     console.log(`\n${PROVIDERS[p].label}`);
@@ -157,7 +157,7 @@ export async function doctor() {
   const used = new Set<ProviderId>([...Object.values(intel.cfg.local), ...Object.values(intel.cfg.cloud), ...Object.values(intel.cfg.custom).flat()].filter(Boolean).map((t) => t!.provider));
   for (const id of used) {
     const def = PROVIDERS[id];
-    if (def.keyRequired && !hasKey(id)) { bad(`${def.label}: no API key (skysurfing keys set ${id})`); continue; }
+    if (def.keyRequired && !hasAccess(id)) { bad(`${def.label}: no API key (skysurfing keys set ${id})`); continue; }
     const h = await getProvider(id).health();
     (h.ok ? ok : bad)(`${def.label}: ${h.ok ? `reachable in ${h.ms} ms` : h.reason}`);
     if (h.ok && id === "ollama") {

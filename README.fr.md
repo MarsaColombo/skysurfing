@@ -1,6 +1,6 @@
 <p align="center"><img src="native/brand/logo.svg" width="128" alt="Logo de SkySurfing : une boule blanche sur une planche de surf, posée sur un nuage"></p>
 <h1 align="center">SkySurfing</h1>
-<p align="center"><strong>Tu parles, ton Mac le fait.</strong><br>Un agent vocal libre pour macOS, en français et en anglais.</p>
+<p align="center"><strong>Tu parles, ton Mac le fait.</strong><br>Un agent vocal libre pour macOS, dans la langue que tu parles.</p>
 <p align="center"><a href="README.md">English</a> · <a href="docs/fr/actions.md">Ce qu'il sait faire</a> · <a href="docs/fr/reglages.md">Réglages</a></p>
 
 ![La fenêtre de SkySurfing](docs/images/home-fr.png)
@@ -8,22 +8,22 @@
 Dis « Sky, ouvre Safari » et c'est fait. SkySurfing ouvre, cherche, range et écrit à ta place, dans n'importe quelle app.
 
 - **Les ordres courants se passent d'IA.** Apps, fenêtres, onglets, son, fichiers, minuteurs : compris sur ton Mac, gratuits, rien n'est envoyé à un modèle.
-- **Les demandes plus longues passent par le modèle que tu choisis.** Un modèle local (Ollama, LM Studio) ou ta propre clé (Claude, OpenAI, Gemini, DeepSeek, OpenRouter, Groq).
+- **Les demandes plus longues passent par le modèle que tu choisis.** Connecte-toi à Claude depuis l'app, sans clé à copier, prends un modèle local (Ollama, LM Studio) ou ta propre clé (OpenAI, Gemini, DeepSeek, OpenRouter, Groq).
+- **Il écoute dans toutes les langues que macOS entend.** Les ordres immédiats et gratuits sont en français et en anglais ; dans les autres langues, ton modèle les comprend.
 - **Tu peux revenir en arrière.** Dis « annule » pour la dernière action, « stop » pour tout arrêter.
 - **Tu fixes les limites.** Un plafond de dépense par ordre, par jour et par mois. Il ne paie jamais, ne tape jamais de mot de passe et n'agit pas quand l'écran est verrouillé.
 
 ## Installer
 
-Il faut un Mac Apple Silicon sous macOS 14 ou plus, [Node.js 24.2 ou plus](https://nodejs.org) et les outils d'Apple (`xcode-select --install`).
+Il faut un Mac Apple Silicon sous macOS 14 ou plus. Dans le Terminal :
 
 ```sh
-git clone https://github.com/MarsaColombo/skysurfing
-cd skysurfing
-npm ci
-bash scripts/install-app.sh
+curl -fsSL https://raw.githubusercontent.com/MarsaColombo/skysurfing/main/scripts/install-app.sh | bash
 ```
 
-Le script construit l'app et la place dans `/Applications`. À la première ouverture, un accueil règle les autorisations, la voix, le micro et le modèle.
+La commande construit l'app en quelques minutes et la place dans `/Applications`. S'il manque les outils d'Apple, elle ouvre leur installation et te dit de la relancer. Rien d'autre à installer. La même commande sert à mettre à jour.
+
+À la première ouverture, un accueil règle les autorisations, la voix, le micro et le modèle.
 
 La transcription française la plus juste demande des modèles à télécharger à part : voir [native/ear](native/ear/README.md). Sans eux, SkySurfing utilise la reconnaissance vocale d'Apple.
 

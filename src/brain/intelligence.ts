@@ -4,7 +4,8 @@
 import { PROVIDERS, PROVIDER_IDS, isLocalProvider, isLocalTarget } from "./providers/registry.ts";
 import { route, parseTarget, type Candidate, type Decision, type Fallback, type Mode, type Origin, type RouteEnv, type RouterConfig, type Target, type Tier } from "./providers/router.ts";
 import { getProvider } from "./providers/index.ts";
-import { hasKey } from "./providers/keys.ts";
+import { hasAccess, hasKey } from "./providers/keys.ts";
+import { signedIn } from "./providers/claude-login.ts";
 import { keySource } from "../core/config.ts";
 export const storedClaudeKey = () => keySource.anthropic === "dotenv" || keySource.anthropic === "keychain";
 import { available } from "./providers/health.ts";
@@ -52,7 +53,7 @@ export async function loadIntelligence(opts: { noAgent?: boolean } = {}): Promis
 
   // No mode chosen yet, but a Claude key was stored for SkySurfing: use it. Pictures of the screen still need a yes.
   if (!mode || !MODES.includes(mode)) {
-    if (hasKey("anthropic") && storedClaudeKey()) {
+    if (signedIn() || (hasKey("anthropic") && storedClaudeKey())) {
       cfg.mode = "performance";
       cfg.cloud = { fast: target("anthropic", FAST_MODEL), smart: target("anthropic", SMART_MODEL), vision: target("anthropic", SMART_MODEL) };
       cfg.cloudScreenshots = e.SKY_CLOUD_SCREENSHOTS === "1";
@@ -133,7 +134,7 @@ export class Brains {
       available: (t) => {
         const def = PROVIDERS[t.provider];
         if (!def) return { ok: false, reason: "unknown provider" };
-        if (def.keyRequired && !hasKey(t.provider)) return { ok: false, reason: "no API key (skysurfing keys set " + t.provider + ")" };
+        if (def.keyRequired && !hasAccess(t.provider)) return { ok: false, reason: "no API key (skysurfing keys set " + t.provider + ")" };
         if (!def.baseUrl()) return { ok: false, reason: "no endpoint configured" };
         return available(t.provider);
       },
@@ -168,7 +169,7 @@ export class Brains {
   engine(t: Target): Agent {
     let a = this.engines.get(t.provider);
     if (!a) {
-      if (PROVIDERS[t.provider].kind === "anthropic" && process.env.SKY_CLAUDE_ENGINE === "sdk") {
+      if (PROVIDERS[t.provider].kind === "anthropic" && process.env.SKY_CLAUDE_ENGINE === "sdk" && !signedIn()) { // the Agent SDK takes a key only
         a = new Agent(this.native, this.focus);
         a.model = t.model;
         a.cloudScreenshots = this.cfg.cloudScreenshots;

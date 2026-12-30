@@ -5,11 +5,15 @@
 - API keys, except to the provider they belong to. They live in the macOS Keychain. SkySurfing keeps them out of `~/.skysurfing/config.json` (it refuses to save them there), logs, audit rows, benchmark files and the environment of helper processes that don't need them.
 - Anything, for native commands: switching tabs and apps, opening sites, searching, find on page, pressing links and buttons by name, scrolling, zooming, typing, shortcuts and window layout.
 
+## The Claude sign-in
+
+"Sign in with Claude" runs Anthropic's own command line tool (`ant`), shipped in the app. The sign-in is kept in `~/Library/Application Support/SkySurfing/claude`, a folder of its own that SkySurfing's commands can't open, and goes only to Anthropic. "Sign out" erases it. Anthropic means this sign-in for your own machine.
+
 ## Your voice
 
 Speech is recognised on the Mac by whisper.cpp ("any language" in setup), or by Apple's recogniser using macOS's
 on-device model for your language. If macOS has no on-device model for your language, Apple's recogniser can send
-the audio to Apple, under Apple's privacy terms. In Local Only, SkySurfing won't listen in that case: it says on-device
+the audio to Apple, under Apple's privacy terms. The language setting tells you which case yours is. In Local Only, SkySurfing won't listen in that case: it says on-device
 recognition isn't available and asks you to use whisper.cpp or type.
 
 ## By mode

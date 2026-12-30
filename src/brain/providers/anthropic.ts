@@ -4,6 +4,7 @@
 import { readArgs } from "../stream.ts";
 import { PROVIDERS } from "./registry.ts";
 import { readKey } from "./keys.ts";
+import { accessToken, signedIn } from "./claude-login.ts";
 import { exchange, getJson, ProviderError, type ChatMessage, type ChatRequest, type ChatResult, type Health, type ModelInfo, type Provider, type ToolCall, type InvalidToolCall, type Usage } from "./types.ts";
 
 const VERSION = "2023-06-01";
@@ -16,13 +17,18 @@ export class AnthropicProvider implements Provider {
   constructor(overrides: { baseUrl?: string; key?: string } = {}) { this.overrides = overrides; }
   get base() { return this.overrides.baseUrl ?? PROVIDERS.anthropic.baseUrl(); }
   private key() { return this.overrides.key ?? readKey("anthropic"); }
-  configured() { return !!this.key(); }
-  private headers() { return { "content-type": "application/json", "x-api-key": this.key() ?? "", "anthropic-version": VERSION }; }
+  // Signed in from SkySurfing (claude-login.ts): that is the account the user picked for it, so it wins over a key.
+  private login() { return !this.overrides.key && signedIn(); }
+  configured() { return this.login() || !!this.key(); }
+  private async headers(): Promise<Record<string, string>> {
+    const who: Record<string, string> = this.login() ? { authorization: `Bearer ${await accessToken()}` } : { "x-api-key": this.key() ?? "" };
+    return { "content-type": "application/json", "anthropic-version": VERSION, ...who };
+  }
 
   async health(signal?: AbortSignal): Promise<Health> {
     const t = performance.now();
-    if (!this.key()) return { ok: false, ms: 0, reason: "no API key" };
-    try { await getJson(`${this.base}/v1/models?limit=1`, { headers: this.headers(), timeoutMs: 6000, signal }); return { ok: true, ms: Math.round(performance.now() - t) }; }
+    if (!this.configured()) return { ok: false, ms: 0, reason: "not signed in, and no API key" };
+    try { await getJson(`${this.base}/v1/models?limit=1`, { headers: await this.headers(), timeoutMs: 6000, signal }); return { ok: true, ms: Math.round(performance.now() - t) }; }
     catch (err) { return { ok: false, ms: Math.round(performance.now() - t), reason: (err as Error).message }; }
   }
 
@@ -30,20 +36,20 @@ export class AnthropicProvider implements Provider {
   // the user speaks, it is ready when the sentence ends. Listing models is free.
   private opened = -Infinity;
   connect() {
-    if (!this.key() || performance.now() - this.opened < 3000) return;
+    if (!this.configured() || performance.now() - this.opened < 3000) return;
     this.opened = performance.now();
     void this.health();
   }
 
   async listModels(signal?: AbortSignal): Promise<ModelInfo[]> {
-    const r = await getJson<{ data?: { id: string; display_name?: string }[] }>(`${this.base}/v1/models?limit=100`, { headers: this.headers(), timeoutMs: 8000, signal });
+    const r = await getJson<{ data?: { id: string; display_name?: string }[] }>(`${this.base}/v1/models?limit=100`, { headers: await this.headers(), timeoutMs: 8000, signal });
     // Every Claude model in the Messages API supports tool use and image input (https://docs.claude.com/en/docs/build-with-claude/tool-use/overview).
     return (r.data ?? []).map((m) => ({ provider: "anthropic", id: m.id, label: m.display_name, local: false, capabilities: { tools: true, vision: true } }));
   }
 
   async chat(req: ChatRequest): Promise<ChatResult> {
     const t0 = performance.now();
-    if (!this.key()) throw new ProviderError("auth", "Claude: no API key. Add one with: skysurfing keys set anthropic");
+    if (!this.configured()) throw new ProviderError("auth", "Claude: not connected. Sign in from Settings, Brain, or add a key with: skysurfing keys set anthropic");
     const system = req.messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
     const cache = process.env.SKY_CLAUDE_CACHE !== "off" ? { cache_control: { type: "ephemeral" } } : {};
     const messages = toAnthropic(req.messages);
@@ -58,7 +64,7 @@ export class AnthropicProvider implements Provider {
     let text = "", ttftMs: number | undefined, finishReason: string | undefined;
     const usage: Usage = {};
     const blocks = new Map<number, Block>();
-    const ex = await exchange(`${this.base}/v1/messages`, { method: "POST", headers: this.headers(), body: JSON.stringify(body), signal: req.signal, timeoutMs: req.timeoutMs ?? 120000, idleMs: 60000 });
+    const ex = await exchange(`${this.base}/v1/messages`, { method: "POST", headers: await this.headers(), body: JSON.stringify(body), signal: req.signal, timeoutMs: req.timeoutMs ?? 120000, idleMs: 60000 });
     for await (const line of ex.lines()) {
       if (!line.startsWith("data:")) continue;
       let ev: Record<string, any>;

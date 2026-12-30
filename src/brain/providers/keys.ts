@@ -4,6 +4,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import type { ProviderId } from "./types.ts";
 import { PROVIDERS } from "./registry.ts";
+import { signedIn } from "./claude-login.ts";
 
 export const SERVICE = "skysurfing";
 export const keyAccount = (p: ProviderId) => `${p}-api-key`;
@@ -26,6 +27,8 @@ export function readKey(p: ProviderId): string | undefined {
 }
 
 export const hasKey = (p: ProviderId) => !!readKey(p);
+// Claude also works signed in, without a key.
+export const hasAccess = (p: ProviderId) => (p === "anthropic" && signedIn()) || hasKey(p);
 export const keySource = (p: ProviderId): "env" | "keychain" | null => {
   const env = PROVIDERS[p].keyEnv;
   if (env && process.env[env]) return "env";

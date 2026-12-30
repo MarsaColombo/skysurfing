@@ -10,7 +10,7 @@ Comment tu lui parles, et comment il te répond.
 
 | Réglage | Ce que ça change | Par défaut | Où | Nom interne |
 | --- | --- | --- | --- | --- |
-| Ta langue | La langue que tu parles. La fenêtre et ses réponses la suivent. | English (US) | Réglages, Voix et langue | `SKY_LOCALE` |
+| Ta langue | La langue que tu parles, et celle de ses réponses. En français et en anglais, les ordres courants sont immédiats et gratuits ; dans les autres langues, Claude ou ton modèle les comprend. | English (United States) | Réglages, Voix et langue | `SKY_LOCALE` |
 | Quand il t'écoute | Sur une touche, sur son nom, ou tout le temps. | Quand je tiens une touche | Réglages, Voix et langue | `SKY_MODE` |
 | La touche pour parler | Tiens-la pendant que tu parles, relâche pour envoyer. | Option droite | Réglages, Voix et langue (visible quand il sert) | `SKY_PTT_KEYCODE` |
 | Répondre à voix haute | Il dit ses réponses avec la voix de ton Mac, sans rien envoyer. | non | Réglages, Voix et langue | `SKY_SPEAK` |
@@ -121,6 +121,7 @@ Ces variables existent dans le code. Elles ne sont pas dans la fenêtre, pour la
 | Variable | Pourquoi |
 | --- | --- |
 | `APP_SHELL` | option de compilation, pas un réglage |
+| `SKY_ANT` | sert aux tests et aux mesures |
 | `SKY_ANTHROPIC_URL` | adresse officielle du fournisseur ; « Mon serveur » couvre les autres cas |
 | `SKY_APP` | posé par l'app à chaque lancement ; le changer la casserait |
 | `SKY_APPS` | sert aux tests et aux mesures |

@@ -30,7 +30,7 @@ export type Hearing = { used: "live" | "second" | "ear"; corrected?: string; liv
 export type HeardVoice = { text: string; speechStart: number; lastPartial: number; final: number; hearing: Hearing };
 
 export async function startHandsFree(o: {
-  locale: string; hints: string[]; whisper: boolean; file?: string;
+  locale: string; server: boolean; hints: string[]; whisper: boolean; file?: string;
   onSpeechStart(): void; onPartial(text: string): void; onHold(word: string): void; onHeard(h: HeardVoice): void; onNothing(): void; onMic?(name: string | null): void; log(msg: string): void;
   ear?: boolean; fix(text: string): string; // the French ear is installed; its spelling of names is put right
   onWhose(voice: number[]): void; // one second into a sentence
@@ -51,7 +51,7 @@ export async function startHandsFree(o: {
   const locked = () => !ear && !!loadPrint(), problem = voiceProblem(!!ear, locked()); // read again each time: the voice can be forgotten meanwhile
   let toldAt = 0;
   if (problem) tell(problem);
-  const lab: ChildProcess = spawn(VOICELAB, [...(o.file ? ["--file", o.file] : []), "--out", dir, "--locales", o.locale, "--hints", hintsFile, "--sample", o.ear ? "1" : "0"], { stdio: ["pipe", "pipe", "ignore"], env: LAB_ENV });
+  const lab: ChildProcess = spawn(VOICELAB, [...(o.file ? ["--file", o.file] : []), "--out", dir, "--locales", o.locale, "--hints", hintsFile, "--sample", o.ear ? "1" : "0", "--server", o.server ? "1" : "0"], { stdio: ["pipe", "pipe", "ignore"], env: LAB_ENV });
   const stop = () => { ear?.stop(); lab.stdin?.end(); lab.kill(); rmSync(dir, { recursive: true, force: true }); };
   process.on("exit", stop);
   let pace = "slow\n", heardVoice = false, quiet = 0;

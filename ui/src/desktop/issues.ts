@@ -30,7 +30,7 @@ export function issues({ engine, permissions: p, get, backstage: b }: Facts): Is
     t(`Seuls les ordres gratuits marchent. Tu as dépensé ${usd(over === "day" ? b!.spending.day : b!.spending.month)}.`, `Only free orders work. You have spent ${usd(over === "day" ? b!.spending.day : b!.spending.month)}.`), { label: t("Changer le plafond", "Change the limit"), do: "settings", arg: "spending" })
   if (b && needsCloud(get)) {
     const id = get("SKY_CLOUD_PROVIDER"), provider = b.providers.find((x) => x.id === id)
-    if (id && provider?.keyRequired && !provider.key) add("key", false, t(`Il manque la clé ${provider.label}`, `The ${provider.label} key is missing`), t("Les ordres simples marchent ; ceux qui demandent de réfléchir attendent la clé.", "Simple orders work; those that need thinking wait for the key."), { label: t("Ajouter la clé", "Add the key"), do: "settings", arg: "brain" })
+    if (id && provider?.keyRequired && !provider.key) add("key", false, t(`${provider.label} n'est pas connecté`, `${provider.label} isn't connected`), t("Les ordres simples marchent ; ceux qui demandent de réfléchir attendent la connexion.", "Simple orders work; those that need thinking wait for the connection."), { label: t("Connecter", "Connect"), do: "settings", arg: "brain" })
   }
   if (b && needsLocal(get) && get("SKY_LOCAL_PROVIDER") === "ollama" && b.ollama.installed && !b.ollama.running) add("ollama", false, t("Ollama est fermé", "Ollama is closed"), t("Ouvre l'app Ollama : c'est elle qui fait tourner le modèle de ton Mac.", "Open the Ollama app: it runs your Mac's model."))
   return out

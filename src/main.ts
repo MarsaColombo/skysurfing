@@ -5,6 +5,7 @@
 // Every request is written to logs/audit.jsonl with a full timing breakdown; `npm run report` summarises it.
 import { pttKeyName } from "./core/config.ts"; // first: loads settings before other modules read them
 import { earInstalled, loadPrint, voiceRequest } from "./voice/ear.ts";
+import { plainWord } from "./commands/languages.ts";
 import { consent, correction, newRequest, saidSo, spokenAnswer } from "./safety/safety.ts";
 import { hush, inFrench, isEcho, cutIn, NOT_FOR_ME, nothingSaid, othersWords, QUIET, replyFor, speak, wakeCommand, whenSpeaking, wordsFollowed } from "./voice/voice.ts";
 import { existsSync, createReadStream } from "node:fs";
@@ -501,6 +502,7 @@ native.on("final", (e) => {
   onFinal(h);
 });
 function onFinal(h: Heard) {
+  h.text = plainWord(h.text);
   if (tutorial?.active && tutorial.handle(h.text)) return; // "pause", "resume", "stop" are for the tour while it's on
   if (TUTORIAL_ASK.test(h.text)) { startTutorial(); return; }
   const n = normalize(wakeCommand(h.text) ?? h.text);
@@ -652,7 +654,7 @@ if (HANDS_FREE) {
   console.log(dim("starting the microphone (first run: allow Microphone and Speech Recognition)…"));
   const spokenNames = [...(process.env.SKY_NAMES ?? "").split(",").map((s) => s.trim()).filter(Boolean), ...installedApps()];
   const whisper = !EAR && process.env.SKY_WHISPER_FALLBACK !== "0" && !lowOnRoom();
-  const r = await startHandsFree({ locale: LOCALE, hints: speechHints(), whisper, file: process.env.SKY_VOICE_FILE, ear: EAR, mine,
+  const r = await startHandsFree({ locale: LOCALE, server: !LOCAL_ONLY, hints: speechHints(), whisper, file: process.env.SKY_VOICE_FILE, ear: EAR, mine,
     fix: (t) => fixNames(t, spokenNames),
     forSky: (t) => wakeCommand(t) !== null || (!!owner.print && Date.now() < awakeUntil),
     onWhose: (v) => { if (!owner.print || owner.learning) return; whose = owner.early(v); if (!whose) notMine(); },
@@ -678,7 +680,7 @@ if (HANDS_FREE) {
     onMic: (name) => native.hud(name === null ? "Aucun micro : branche ton casque" : `Micro prêt : ${name}`, name === null ? "error" : "done"),
     log: (m) => console.log(dim(`   ${m}`)) });
   owner.ready = r.earReady;
-  if (r.ok) console.log(dim(`listening hands-free on ${r.mic} (${LOCALE}, on-device; the end of a sentence is found from the audio${whisper ? "; whisper is asked when the words aren't a command" : ""})`));
+  if (r.ok) console.log(dim(`listening hands-free on ${r.mic} (${LOCALE}; the end of a sentence is found from the audio${whisper ? "; whisper is asked when the words aren't a command" : ""})`));
   else console.log(`Voice is off: ${r.error}. Type commands instead.`);
 } else if (VOICE) {
   console.log(dim("starting the microphone (first run: click Allow on the Speech Recognition and Microphone prompts)…"));
@@ -699,7 +701,7 @@ const rl = APP_MODE ? null : createInterface({ input: process.stdin });
 if (process.env.SKY_INPUT) createInterface({ input: createReadStream(process.env.SKY_INPUT) }).on("line", onLine);
 rl?.on("line", onLine);
 function onLine(line: string) {
-  const text = line.trim();
+  const text = plainWord(line.trim());
   if (!text) return;
   const voiceAsk = voiceRequest(text);
   if (voiceAsk && (HANDS_FREE || voiceAsk === "forget")) { owner.asked(voiceAsk); return; }

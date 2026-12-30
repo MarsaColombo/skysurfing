@@ -37,7 +37,8 @@ export function SettingRow({ id, app, hideHelp }: { id: string; app: App; hideHe
   const wide = s.kind === "choice" && !!s.options?.some((o) => o.help)
   const field = useId()
   return <div className={`setting ${wide ? "wide" : ""}`}>
-    <div className="setting-text"><label id={`${field}-l`} htmlFor={wide ? undefined : field}>{tx(s.label)}</label>{!hideHelp && <p id={`${field}-h`}>{tx(s.help)}</p>}</div>
+    <div className="setting-text"><label id={`${field}-l`} htmlFor={wide ? undefined : field}>{tx(s.label)}</label>{!hideHelp && <p id={`${field}-h`}>{tx(s.help)}</p>}
+      {id === "SKY_LOCALE" && app.mac?.heardHere && !app.mac.heardHere.includes(app.get(id)) && <p>{["native", "local"].includes(app.get("SKY_INTELLIGENCE_MODE")) ? t("Le modèle de cette langue n'est pas sur ton Mac, et sans Claude rien ne sort d'ici : il ne t'entendra pas. Ajoute la langue dans Réglages Système, Clavier, Dictée, ou choisis Claude comme cerveau.", "This language's model isn't on your Mac, and without Claude nothing leaves it: it won't hear you. Add the language in System Settings, Keyboard, Dictation, or choose Claude as the brain.") : t("Le modèle de cette langue n'est pas sur ton Mac : Apple transcrit ta voix sur ses serveurs. Pour qu'elle reste ici, ajoute la langue dans Réglages Système, Clavier, Dictée.", "This language's model isn't on your Mac: Apple's servers write your voice down. To keep it here, add the language in System Settings, Keyboard, Dictation.")}</p>}</div>
     <Control s={s} app={app} field={field} wide={wide} />
   </div>
 }
@@ -112,6 +113,8 @@ export function KeyField({ provider, app }: { provider: string; app: App }) {
   const id = useId()
   useEffect(() => { setKey(""); setError("") }, [provider])
   if (!p || p.local) return null
+  if (p.signedIn) return <div className="setting"><div className="setting-text"><span className="label">{t("Ton compte Claude", "Your Claude account")}</span><p>{t("Connecté depuis ton navigateur, sans clé. L'usage est payé par ton compte Claude Console.", "Signed in from your browser, without a key. Usage is paid by your Claude Console account.")}</p></div>
+    <span className="row"><State ok>{t("Connecté", "Connected")}</State><Confirm label={t("Se déconnecter", "Sign out")} sure={t("Se déconnecter de Claude", "Sign out of Claude")} onConfirm={() => void app.signOut()} /></span></div>
   if (p.key) return <div className="setting"><div className="setting-text"><span className="label">{t(`Clé ${p.label}`, `${p.label} key`)}</span><p>{t("Dans le Trousseau de ce Mac. Elle n'est jamais affichée.", "In this Mac's Keychain. It is never shown.")}</p></div>
     <span className="row"><State ok>{t("Enregistrée", "Saved")}</State><Confirm label={t("Supprimer", "Remove")} sure={t("Supprimer la clé", "Remove the key")} onConfirm={() => void app.removeKey(p.id)} /></span></div>
   const check = async () => {
@@ -121,7 +124,7 @@ export function KeyField({ provider, app }: { provider: string; app: App }) {
     setBusy(false)
     if (wrong) setError(wrong); else setKey("")
   }
-  return <div className="setting wide"><div className="setting-text"><label htmlFor={id}>{t(`Clé ${p.label}`, `${p.label} key`)}</label>
+  const form = <div className="setting wide"><div className="setting-text"><label htmlFor={id}>{t(`Clé ${p.label}`, `${p.label} key`)}</label>
     <p id={`${id}-h`}>{t("Vérifiée par une demande gratuite, puis gardée dans le Trousseau de ce Mac. Jamais dans un fichier.", "Checked with a free request, then kept in this Mac's Keychain. Never in a file.")}</p></div>
     <form className="key-form" onSubmit={(e) => { e.preventDefault(); void check() }}>
       <input id={id} type="password" value={key} autoComplete="off" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? `${id}-e` : `${id}-h`} placeholder={t("Colle ta clé ici", "Paste your key here")} onChange={(e) => setKey(e.target.value)} />
@@ -129,6 +132,24 @@ export function KeyField({ provider, app }: { provider: string; app: App }) {
       {p.keyUrl && <Button kind="quiet" icon="external" onClick={() => app.link(p.keyUrl!)}>{t("Créer une clé", "Create a key")}</Button>}
     </form>
     {error && <p className="field-error" id={`${id}-e`} role="alert">{error}</p>}
+  </div>
+  return p.id === "anthropic" ? <><SignIn app={app} /><details className="more"><summary>{t("Utiliser plutôt une clé API", "Use an API key instead")}<Icon name="chevron" size={16} className="chevron" /></summary>{form}</details></> : form
+}
+
+// Claude in one click: the browser opens, the user approves, nothing to copy. The button stays usable while it waits, for a closed tab.
+function SignIn({ app }: { app: App }) {
+  const [waiting, setWaiting] = useState(false), [error, setError] = useState(""), last = useRef(0)
+  const go = async () => {
+    const mine = ++last.current
+    setWaiting(true); setError("")
+    const wrong = await app.signIn()
+    if (mine === last.current) { setWaiting(false); setError(wrong ?? "") }
+  }
+  return <div className="setting wide"><div className="setting-text"><span className="label">{t("Ton compte Claude", "Your Claude account")}</span>
+    <p>{t("Ton navigateur s'ouvre, tu acceptes, et c'est prêt. L'usage est payé par ton compte Claude Console, pas par un abonnement claude.ai.", "Your browser opens, you approve, and it's ready. Usage is paid by your Claude Console account, not by a claude.ai subscription.")}</p></div>
+    <div className="row"><Button kind={waiting ? "plain" : "main"} icon="external" onClick={() => void go()}>{waiting ? t("Rouvrir le navigateur", "Open the browser again") : t("Se connecter avec Claude", "Sign in with Claude")}</Button>
+      {waiting && <span className="soft" role="status">{t("J'attends ton accord dans le navigateur…", "Waiting for your approval in the browser…")}</span>}</div>
+    {error && <p className="field-error" role="alert">{error}</p>}
   </div>
 }
 
