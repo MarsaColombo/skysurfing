@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
-import { SERVICE } from "../src/brain/providers/keys.ts";
+import { keyAccount, SERVICE } from "../src/brain/providers/keys.ts";
 
 const read = (...globs: string[]) => globSync(globs).map((f) => readFileSync(f, "utf8")).join("\n");
 const all = (text: string, re: RegExp) => new Set([...text.matchAll(re)].map((m) => m[1]));
@@ -25,7 +25,7 @@ test("every event the engine waits for is sent by the native side", () => {
 });
 
 test("the app and the engine look for the key in the same place", () => {
-  assert.equal(swift.match(/service = "(\w+)"/)?.[1], SERVICE);
+  assert.deepEqual(readFileSync("native/app/Keychain.swift", "utf8").match(/"-s", "([^"]+)", "-a", "([^"]+)"/)?.slice(1), [SERVICE, keyAccount("anthropic")]);
 });
 
 test("the shipped pages can load nothing from the network", () => {

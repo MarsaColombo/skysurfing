@@ -42,7 +42,7 @@ export function Desktop() {
         <Status app={app} />
       </div>
       <main ref={main} tabIndex={-1} data-view={app.view}><View app={app} /></main>
-      {app.stale && app.engine.state === "ready" && <div className="apply" role="status"><span>{t("Réglages enregistrés. Relance le moteur pour t'en servir.", "Settings saved. Start the engine again to use them.")}</span><Button kind="main" onClick={app.restart}>{t("Appliquer", "Apply")}</Button></div>}
+      {app.stale && app.engine.state === "ready" && <div className="apply" role="status"><span>{t("Réglages enregistrés, je les applique.", "Settings saved, applying them.")}</span><Button kind="main" onClick={app.restart}>{t("Maintenant", "Now")}</Button></div>}
       <Ask app={app} />
     </div>}
     <div className={`toast ${app.toast ? "show" : ""} ${app.toast?.bad ? "bad" : ""}`} role="status" aria-live="polite">{app.toast?.text}</div>

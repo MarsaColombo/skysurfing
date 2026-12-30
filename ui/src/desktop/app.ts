@@ -196,6 +196,12 @@ export function useApp() {
 
   const list = useMemo(() => issues({ engine: engine.state, engineError: engine.error, permissions, get, values, backstage, brain }), [engine, permissions, get, values, backstage, brain, isFrench()])
   const mood: Mood = mic.on ? "listening" : HUD[hud.state] ?? (engine.state === "failed" ? "error" : engine.state === "starting" ? "thinking" : "idle")
+  // A setting is used as soon as it is chosen: the engine starts again by itself, between two orders and once saved.
+  useEffect(() => {
+    if (!stale || engine.state !== "ready" || !welcome?.done || mood !== "idle") return
+    const id = window.setTimeout(() => { if (!saved.current.length) actions.restart() }, 1500)
+    return () => window.clearTimeout(id)
+  }, [stale, engine.state, welcome, mood, values, actions])
   return { values, get, permissions, mac, welcome, engine, backstage, rows, hud, mic, reading, whisper, brain, stale, toast, view, page, kept, ask, issues: list, mood, ...actions }
 }
 export type App = ReturnType<typeof useApp>

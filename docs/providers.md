@@ -23,7 +23,7 @@ The app routes (ChatGPT, Claude) use SkySurfing's tools through MCP. The app's m
 | --- | --- | --- |
 | `native` | Native commands only | None |
 | `local` | Native first, then your local model | None, ever. A task the local model can't do fails with a reason. |
-| `economy` | Native, then local, then the inexpensive cloud model | Only after a local model, and SkySurfing asks first unless fallback is `auto` |
+| `economy` | Native, then local, then the inexpensive cloud model | After a local model, SkySurfing asks first unless fallback is `auto`. With no local model installed, it is used directly, within your limits |
 | `balanced` | Local for quick commands when its tool calling works, cloud for planning, writing and summaries | Yes, for reasoning tasks |
 | `performance` | The cloud model for every model task, local if the cloud is unavailable | Yes |
 | `custom` | The provider and model you list for each kind of task | As listed |

@@ -15,4 +15,5 @@ First public version (0.3.0).
 - French transcription and voice recognition on the Mac.
 - Window, island, menu bar icon and first-run welcome.
 - A welcome that tests what it sets up, and repairs it: permissions, microphone, Claude account, Ollama.
+- Permissions asked in one go, and kept from one update to the next.
 - MCP connections for the Claude and ChatGPT apps.

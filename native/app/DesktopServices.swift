@@ -1,51 +1,6 @@
 #if APP_SHELL
 import Foundation
-import Security
 import CryptoKit
-
-enum KeychainStore {
-    private static let service = "skysurfing"
-    private static let account = "anthropic-api-key"
-    private static var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service,
-         kSecAttrAccount as String: account]
-    }
-
-    static func apiKey() -> String? {
-        var request = query
-        request[kSecReturnData as String] = true
-        request[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
-    static func saveAPIKey(_ value: String) throws {
-        if value.isEmpty {
-            let status = SecItemDelete(query as CFDictionary)
-            guard status == errSecSuccess || status == errSecItemNotFound else { throw error(status) }
-            return
-        }
-        var attributes = query
-        attributes[kSecValueData as String] = Data(value.utf8)
-        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        var status = SecItemAdd(attributes as CFDictionary, nil)
-        if status == errSecDuplicateItem {
-            status = SecItemUpdate(query as CFDictionary, [
-                kSecValueData as String: Data(value.utf8),
-                kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-            ] as CFDictionary)
-        }
-        guard status == errSecSuccess else { throw error(status) }
-    }
-
-    private static func error(_ status: OSStatus) -> NSError {
-        let message = (SecCopyErrorMessageString(status, nil) as String?) ?? "Keychain error \(status)"
-        return NSError(domain: "SkyKeychain", code: Int(status), userInfo: [NSLocalizedDescriptionKey: message])
-    }
-}
 
 enum SettingsStore {
     private static let saving = NSLock() // a save reads the file, merges and writes it back: two at once would lose one

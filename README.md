@@ -37,7 +37,7 @@ A short welcome then sets up permissions, your voice, the microphone and the mod
 <details>
 <summary>Keep macOS permissions between updates</summary>
 
-Without an Apple certificate the app is signed for your Mac only, so macOS asks for permissions again after an update. If you have a certificate, name it once:
+The installer makes a certificate for your Mac, once, so that macOS sees every update as the same app. It stays in `~/Library/Application Support/SkySurfing/signing`: anyone who can read that folder could sign an app that inherits SkySurfing's permissions, so don't share it. If you have an Apple certificate, use it instead:
 
 ```sh
 git config --global skysurfing.sign "<identifier>"   # list them: security find-identity -v -p codesigning

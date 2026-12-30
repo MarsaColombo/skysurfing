@@ -184,13 +184,14 @@ test("what counts as local: loopback only; a custom server only when you say so;
   }
 });
 
-test("Economy with no local model set up still asks before the paid model; with fallback off it refuses", () => {
+test("Economy with no local model set up uses the connected model without asking; with a local one it asks, with fallback off it refuses", () => {
   const cfg: RouterConfig = { mode: "economy", local: {}, cloud: { fast: { provider: "openai", model: "gpt-6-luna", local: false } }, custom: {}, fallback: "ask", cloudScreenshots: false };
   const ok = { ok: true };
   const env: RouteEnv = { available: () => ok, budget: () => ok, memory: () => ok };
   const d = route("fast", cfg, env);
   assert.equal(d.candidates[0]?.provider, "openai");
-  assert.equal(d.candidates[0]?.upgrade, true, "a paid model in Economy is a fallback: it needs a yes");
+  assert.equal(d.candidates[0]?.upgrade, false, "no local model to fall back from: no question at every order");
+  const down: RouteEnv = { ...env, available: (t) => (t.local ? { ok: false, reason: "closed" } : ok) };
+  assert.equal(route("fast", { ...cfg, local: { fast: { provider: "ollama", model: "qwen3:1.7b", local: true } } }, down).candidates[0]?.upgrade, true, "a local model that can't answer: it needs a yes");
   assert.equal(route("fast", { ...cfg, fallback: "never" }, env).candidates.length, 0);
-  assert.equal(route("fast", { ...cfg, fallback: "auto" }, env).candidates[0]?.upgrade, true, "auto approves it later, in runModelTask");
 });

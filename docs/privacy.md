@@ -2,7 +2,7 @@
 
 ## Never
 
-- API keys, except to the provider they belong to. They live in the macOS Keychain. SkySurfing keeps them out of `~/.skysurfing/config.json` (it refuses to save them there), logs, audit rows, benchmark files and the environment of helper processes that don't need them.
+- API keys, except to the provider they belong to. They live in the macOS Keychain, written and read with Apple's `security` tool so that macOS doesn't ask for your password after each update; another program running in your session could use that tool too. SkySurfing keeps them out of `~/.skysurfing/config.json` (it refuses to save them there), logs, audit rows, benchmark files and the environment of helper processes that don't need them.
 - Anything, for native commands: switching tabs and apps, opening sites, searching, find on page, pressing links and buttons by name, scrolling, zooming, typing, shortcuts and window layout.
 
 ## The Claude sign-in

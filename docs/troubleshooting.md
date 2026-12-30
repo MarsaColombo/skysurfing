@@ -6,7 +6,7 @@ It shows the end of its log; the whole of it is in `~/Library/Logs/SkySurfing/in
 
 ## The Accessibility switch is on, and nothing moves
 
-Without an Apple certificate, each version of the app is a new one to macOS: the old switch stays on and does nothing. The installer clears it for you. If it happens anyway, press **Already on?** next to Accessibility, in the welcome or in Settings, macOS permissions: SkySurfing clears the old answer and macOS asks again. To keep permissions between updates, see [the README](../README.md#install).
+Signed another way than before, the app is a new one to macOS: the old switch stays on and does nothing. The installer clears it for you. It happens once, when you update from a version that had no certificate. If it happens anyway, press **Already on?** next to Accessibility, in the welcome or in Settings, macOS permissions: SkySurfing clears the old answer and macOS asks again. How the app is signed: [the README](../README.md#install).
 
 ## Claude is connected but doesn't answer
 

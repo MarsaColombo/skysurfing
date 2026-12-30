@@ -75,9 +75,11 @@ export function route(tier: Tier, c: RouterConfig, env: RouteEnv): Decision {
   // upgrade, in this decision and in every later one (a stronger tier, a vision retry, a provider failure).
   // One that starts on a paid model (Balanced reasoning, Performance, Custom) was paid from the start.
   const o = env.origin ?? {};
-  // Economy is local first by definition: with no local model set up or available, the cheap cloud model is still a
-  // fallback from local, so it needs the user's yes (or fallback=auto), never silent use.
-  let sawLocal = o.startedLocal === true || (c.mode === "economy" && o.startedLocal !== false), sawPaid = o.startedLocal === false;
+  // Economy is local first: a local model that is set up but can't answer leaves the cheap cloud model a fallback, which
+  // needs the user's yes (or fallback=auto). With none set up, the cloud model they connected is the one they chose:
+  // asking at every order would be asking about a model that doesn't exist. "Never" still means never.
+  const hasLocal = Object.values(c.local).some(Boolean);
+  let sawLocal = o.startedLocal === true || (c.mode === "economy" && o.startedLocal !== false && (hasLocal || c.fallback === "never")), sawPaid = o.startedLocal === false;
   for (const t of ordered(tier, c, env)) {
     if (!t || candidates.some((x) => same(x, t)) || skipped.some((x) => same(x.target, t))) continue;
     if (env.exclude?.some((x) => same(x, t))) { if (t.local) sawLocal = true; else sawPaid = true; continue; }

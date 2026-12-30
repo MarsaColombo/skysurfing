@@ -24,7 +24,7 @@ failed() {
 not_running() {
   ! pgrep -f "$TARGET/Contents/MacOS/SkySurfing" >/dev/null || die "Quitte SkySurfing, puis relance cette commande." "Quit SkySurfing, then run this command again."
 }
-# Sans certificat, chaque version est une autre app pour macOS : ses anciens interrupteurs resteraient activés sans effet. On les efface, l'accueil les redemande.
+# Signée autrement, c'est une autre app pour macOS : ses anciens interrupteurs resteraient activés sans effet. On les efface, l'accueil les redemande.
 rule() { codesign -d -r- "$1" 2>/dev/null || true; }
 # Chaque étape écrit à part, puis dans le journal quand vient son tour : la fin du journal est donc celle de l'étape qui échoue.
 start() { "$1" >"$LOG.$1" 2>&1 & }
@@ -69,15 +69,37 @@ layout() {
   cp package.json package-lock.json "$R/orchestrator/"; cp -R src "$R/orchestrator/src"
   if [[ -d extensions ]]; then cp -R extensions "$R/orchestrator/extensions"; fi
 }
+# Un certificat propre à ce Mac, créé une fois : pour macOS, une mise à jour reste alors la même app et garde ses autorisations.
+# Il vit dans un trousseau à part, vu seulement par « signing » : ceux de la personne ne changent pas et rien ne demande de mot de passe.
+signing() { HOME="$HOME/Library/Application Support/SkySurfing/signing" "$@"; }
+own_identity() {
+  local d="$HOME/Library/Application Support/SkySurfing/signing" k p; k="$d/sign.keychain-db"; p="$d/password"
+  if [[ ! -s "$d/ready" ]]; then
+    rm -rf "$d"; mkdir -p "$d/Library/Preferences"; chmod 700 "$d"
+    (umask 077; cd "$d"; /usr/bin/openssl rand -hex 24 > password
+      printf '%s\n' '[req]' 'distinguished_name=d' 'x509_extensions=x' 'prompt=no' '[d]' 'CN=SkySurfing (this Mac)' '[x]' 'basicConstraints=critical,CA:false' 'keyUsage=critical,digitalSignature' 'extendedKeyUsage=critical,codeSigning' > c.cnf
+      /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 7300 -config c.cnf -keyout k.pem -out c.pem
+      /usr/bin/openssl pkcs12 -export -inkey k.pem -in c.pem -out i.p12 -passout file:password
+      signing security create-keychain -p "$(cat password)" "$k"; signing security set-keychain-settings "$k"
+      signing security import i.p12 -k "$k" -P "$(cat password)" -T /usr/bin/codesign
+      signing security set-key-partition-list -S apple-tool:,apple: -s -k "$(cat password)" "$k"
+      signing security list-keychains -d user -s "$k"
+      rm -f k.pem c.pem i.p12 c.cnf
+      signing security find-identity -p codesigning "$k" | awk '/SkySurfing/ {print $2; exit}' > ready) >&2 || return 1
+  fi
+  signing security unlock-keychain -p "$(cat "$p")" "$k" >&2 || return 1
+  [[ -s "$d/ready" ]] && cat "$d/ready"
+}
 sign() {
   cp -R "$R/native" "$R/orchestrator/native"; cp native/overlay.html "$R/orchestrator/native/"
-  # Avec un certificat Apple Development (git config --global skysurfing.sign), macOS garde les autorisations d'une mise à jour à l'autre. Sinon « - » : ce Mac seulement.
-  local id; id="${SKY_SIGN:-$(git config --get skysurfing.sign || echo -)}"
+  # Un certificat Apple Development s'il est nommé (git config --global skysurfing.sign), sinon celui de ce Mac, sinon « - » : macOS redemandera tout à chaque version.
+  local id codesign=(codesign); id="${SKY_SIGN:-$(git config --get skysurfing.sign || true)}"
+  if [[ -z "$id" ]]; then if id="$(own_identity)"; then codesign=(signing codesign); else id="-"; fi; fi
   # « runtime » : aucun autre programme ne peut glisser son code dans SkySurfing, qui a le micro et l'accès à l'écran.
   local with=(--force --timestamp=none --options runtime --entitlements native/SkySurfing.entitlements --sign "$id")
-  codesign "${with[@]}" "$C/MacOS/voicelab" "$C/MacOS/skyear"
-  codesign "${with[@]}" --identifier dev.skysurfing.skyd "$R/orchestrator/bin/skyd"
-  codesign "${with[@]}" --identifier dev.skysurfing.app "$APP"
+  "${codesign[@]}" "${with[@]}" "$C/MacOS/voicelab" "$C/MacOS/skyear"
+  "${codesign[@]}" "${with[@]}" --identifier dev.skysurfing.skyd "$R/orchestrator/bin/skyd"
+  "${codesign[@]}" "${with[@]}" --identifier dev.skysurfing.app "$APP"
   codesign --verify --deep --strict "$APP"
 }
 

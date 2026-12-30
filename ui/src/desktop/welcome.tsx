@@ -81,12 +81,15 @@ const Hello: Body = ({ app }) => <>
 const Permissions: Body = ({ app }) => {
   const [later, setLater] = useState<string[]>([]), [asked, setAsked] = useState("")
   const p = app.permissions, current = PERMISSIONS.find((x) => p?.[x.kind] !== "granted" && !later.includes(x.kind))
+  // One click, then macOS's questions follow one another. A refusal stops there, with its own button; what is optional is never asked by itself.
+  const [all, setAll] = useState(false), next = all && current && !current.optional && p?.[current.kind] === "unasked" ? current.kind : ""
+  useEffect(() => { if (next) { setAsked(next); app.permission(next) } }, [next]) // eslint-disable-line
   return <ol className="permissions">{PERMISSIONS.map((x) => {
     const ok = p?.[x.kind] === "granted", denied = p?.[x.kind] === "denied"
     return <li key={x.kind} className={x === current ? "current" : ""}>
       <div className="row between"><strong>{x.label()}</strong>{ok ? <State ok>{t("Autorisé", "Allowed")}</State> : x !== current && <span className="soft">{later.includes(x.kind) ? <button type="button" className="link" onClick={() => setLater(later.filter((k) => k !== x.kind))}>{t("Remis à plus tard", "Left for later")}</button> : t("Ensuite", "Next")}</span>}</div>
       {x === current && <><p>{x.why()}</p><p className="soft">{denied ? t("Tu l'as refusée. Le bouton ouvre le bon réglage de macOS : active SkySurfing, puis reviens ici.", "You refused it. The button opens the right macOS setting: turn SkySurfing on, then come back here.") : x.how()}</p>
-        <div className="row"><Button kind="main" onClick={() => { setAsked(x.kind); app.permission(x.kind) }}>{denied ? t("Ouvrir le réglage", "Open the setting") : t("Autoriser", "Allow")}</Button><Button kind="quiet" onClick={() => setLater([...later, x.kind])}>{t("Plus tard", "Later")}</Button>{asked === x.kind && <span className="soft" role="status">{t("En attente de macOS…", "Waiting for macOS…")}</span>}{asked === x.kind && x.kind === "accessibility" && <Repair app={app} />}</div></>}
+        <div className="row"><Button kind="main" onClick={() => { if (!denied && !x.optional && !all) return setAll(true); setAsked(x.kind); app.permission(x.kind) }}>{denied ? t("Ouvrir le réglage", "Open the setting") : all || x.optional ? t("Autoriser", "Allow") : t("Tout autoriser", "Allow everything")}</Button><Button kind="quiet" onClick={() => setLater([...later, x.kind])}>{t("Plus tard", "Later")}</Button>{asked === x.kind && <span className="soft" role="status">{t("En attente de macOS…", "Waiting for macOS…")}</span>}{asked === x.kind && x.kind === "accessibility" && <Repair app={app} />}</div></>}
     </li>
   })}</ol>
 }
